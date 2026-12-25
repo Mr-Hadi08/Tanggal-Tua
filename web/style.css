@@ -482,3 +482,21 @@ small { color: var(--ink-soft); }
   .bc-month { font-size: 1.5rem; }
   .bc-title { font-size: .9rem; }
 }
+
+/* M6 — catatan kejadian di samping papan (layar lebar, tanpa scroll) */
+@media (min-width: 1000px) {
+  body:has(#log) #app { max-width: 1120px; }
+  body:has(#log) .stack-lg {
+    grid-template-columns: minmax(0, 1fr) 350px;
+    align-items: start;
+    column-gap: 18px;
+  }
+  body:has(#log) .stack-lg > *:not(:has(#log)) { grid-column: 1; }
+  body:has(#log) .stack-lg > div:has(> #log) {
+    grid-column: 2;
+    grid-row: 1 / span 4;
+    position: sticky;
+    top: 76px;
+  }
+  body:has(#log) .log { max-height: calc(100vh - 200px); }
+}
