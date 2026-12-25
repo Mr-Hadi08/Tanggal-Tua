@@ -1,0 +1,11 @@
+{
+  "name": "@tanggaltua/engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Engine deterministik Tanggal Tua. TypeScript murni, tanpa dependensi, dijalankan langsung dengan Node 24.",
+  "scripts": {
+    "test": "node --test test/",
+    "sim": "node src/sim.ts"
+  }
+}

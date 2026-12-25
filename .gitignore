@@ -1,0 +1,9 @@
+# Jangan ikut ke repo GitHub
+node_modules/
+.serve-out.txt
+.serve-err.txt
+.chk.txt
+.bot-*.txt
+*.log
+.DS_Store
+Thumbs.db

@@ -1,0 +1,188 @@
+/* Tanggal Tua — lapisan UI/UX (M5): ikon papan, strip ekonomi, kartu warna, onboarding, animasi ringan. */
+
+/* ---------- ikon papan + legenda ---------- */
+/* topbar kini 3 kolom: nama | statistik | suara */
+.me { grid-template-columns: 1fr auto auto; }
+
+.board .tile .ic {
+  position: absolute;
+  right: 2px;
+  bottom: 6px;
+  font-size: .5rem;
+  line-height: 1;
+  opacity: .7;
+  pointer-events: none;
+}
+.board .tile.corner .ic { font-size: .62rem; right: 3px; bottom: 7px; }
+@media (min-width: 560px) {
+  .board .tile .ic { font-size: .68rem; right: 3px; bottom: 8px; }
+  .board .tile.corner .ic { font-size: .8rem; }
+}
+
+.board-wrap { padding-bottom: 2px; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 8px; font-size: .68rem; color: var(--ink-soft); }
+.legend .lg { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
+.legend .lg i { font-style: normal; font-size: .8rem; }
+
+/* label petak: turun baris hanya di titik <wbr>, tidak patah di tengah kata */
+.board .tile .k {
+  word-break: normal;
+  overflow-wrap: normal;
+  hyphens: none;
+  padding-right: 1px;
+}
+@media (max-width: 420px) {
+  .board .tile .k { font-size: .4rem; }
+  .board .tile.corner .k { font-size: .42rem; }
+}
+
+/* petak gajian paling mencolok */
+.board .tile.corner.t-gajian {
+  background: linear-gradient(180deg, #ffe9a3, #fff3c9);
+  border-color: #e0a800;
+  box-shadow: 0 0 0 2px rgba(255, 201, 60, .55);
+}
+.board .tile.corner.t-gajian .d { color: #6b4c00; }
+
+/* ---------- strip ekonomi gajian ---------- */
+.eco {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  background: var(--paper);
+  border-radius: 14px;
+  padding: 9px 10px 8px;
+  box-shadow: var(--shadow);
+}
+.eco .cell { display: grid; gap: 1px; text-align: center; border-radius: 10px; padding: 6px 4px; background: #fff; }
+.eco .cell b { font-size: .95rem; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.eco .cell span { font-size: .6rem; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-soft); font-weight: 700; }
+.eco .cell.plus { background: rgba(63, 155, 82, .12); }
+.eco .cell.plus b { color: #2c7a3c; }
+.eco .cell.minus { background: rgba(228, 87, 46, .12); }
+.eco .cell.minus b { color: var(--merah); }
+.eco .note { grid-column: 1 / -1; font-size: .68rem; color: var(--ink-soft); text-align: center; line-height: 1.35; }
+
+/* ---------- kartu: kepala + nominal besar ---------- */
+.cardhead { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; margin-bottom: 6px; }
+.big {
+  width: 46px; height: 46px;
+  border-radius: 14px;
+  display: grid; place-items: center;
+  font-size: 1.5rem;
+  background: var(--line);
+}
+.cat {
+  display: inline-block;
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--line);
+  margin-bottom: 4px;
+}
+.cat-tagihan, .big.cat-tagihan { background: rgba(228, 87, 46, .16); color: #a33a18; }
+.cat-musibah, .big.cat-musibah { background: rgba(228, 87, 46, .22); color: #8f2f12; }
+.cat-rezeki, .big.cat-rezeki { background: rgba(63, 155, 82, .18); color: #26672f; }
+.cat-dilema, .big.cat-dilema { background: rgba(138, 99, 210, .18); color: #573a95; }
+.cat-arisan, .big.cat-arisan { background: rgba(23, 162, 162, .18); color: #0d6e6e; }
+.cat-pinjol, .big.cat-pinjol { background: rgba(61, 125, 216, .18); color: #2558a3; }
+.cat-kebijakan, .big.cat-kebijakan { background: rgba(31, 36, 48, .12); color: #1f2430; }
+
+.amtline { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 6px 0 2px; }
+.amtline .amt { font-size: 2.1rem; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1.05; }
+.amt.minus { color: var(--merah); }
+.amt.plus { color: #2c7a3c; }
+.amtline .hf { font-size: 1.05rem; font-weight: 800; color: var(--ink-soft); }
+.amtline .hf.minus { color: var(--merah); }
+.amtline .hf.plus { color: #2c7a3c; }
+
+/* nominal besar di tiap opsi dilema */
+.opt .amt { font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.opt .amt.minus { color: var(--merah); }
+.opt .amt.plus { color: #2c7a3c; }
+.opt .hf { font-weight: 800; color: var(--ink-soft); }
+.opt .hf.minus { color: var(--merah); }
+.opt .hf.plus { color: #2c7a3c; }
+
+/* ---------- slip gajian: persamaan ---------- */
+.eq { display: grid; gap: 4px; background: #fff; border-radius: 14px; padding: 10px 12px; border: 1.5px solid var(--line); }
+.eqrow { display: flex; justify-content: space-between; gap: 12px; font-size: .9rem; padding: 3px 0; }
+.eqrow b { font-variant-numeric: tabular-nums; }
+.eqrow.minus b { color: var(--merah); }
+.eqrow.plus b { color: #2c7a3c; }
+.eqrow.total { border-top: 1.5px dashed var(--line); margin-top: 4px; padding-top: 7px; font-size: 1rem; font-weight: 800; }
+
+/* ---------- onboarding ---------- */
+.ob { display: grid; gap: 10px; margin-top: 10px; }
+.obstep { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: start; background: #fff; border-radius: 14px; padding: 11px 12px; border: 1.5px solid var(--line); }
+.obno { width: 30px; height: 30px; border-radius: 50%; background: var(--kuning); color: #4a3600; display: grid; place-items: center; font-weight: 800; }
+.obstep b { font-size: .95rem; }
+.obstep small { line-height: 1.4; display: block; margin-top: 2px; }
+
+/* ---------- animasi ringan ---------- */
+@keyframes popIn { from { transform: scale(.92) translateY(6px); opacity: 0; } }
+@keyframes floatUp { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-38px); opacity: 0; } }
+@keyframes shake { 10%, 90% { transform: translateX(-1px); } 20%, 80% { transform: translateX(2px); } 30%, 50%, 70% { transform: translateX(-3px); } 40%, 60% { transform: translateX(3px); } }
+@keyframes pulseRing { from { box-shadow: 0 0 0 0 rgba(255, 201, 60, .8); } to { box-shadow: 0 0 0 16px rgba(255, 201, 60, 0); } }
+@keyframes glow { from { box-shadow: 0 0 0 0 rgba(228, 87, 46, .6); } to { box-shadow: 0 0 0 14px rgba(228, 87, 46, 0); } }
+
+.tile.is-here { animation: pulseRing 1.2s ease-out 1; }
+.sheet .cardhead .big { animation: popIn .22s ease; }
+.sheet.shake { animation: shake .34s ease; }
+.float-amt {
+  position: fixed;
+  left: 50%;
+  top: 40%;
+  transform: translateX(-50%);
+  font-size: 1.6rem;
+  font-weight: 800;
+  z-index: 40;
+  pointer-events: none;
+  animation: floatUp 1.1s ease-out forwards;
+  text-shadow: 0 2px 0 #fff;
+}
+.float-amt.minus { color: var(--merah); }
+.float-amt.plus { color: #2c7a3c; }
+
+/* tombol suara di topbar */
+.snd {
+  border: 0;
+  background: #fff;
+  border-radius: 10px;
+  min-width: 40px;
+  height: 40px;
+  font-size: 1.05rem;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+}
+
+/* layar hasil: kartu bagikan */
+.share-box { display: grid; gap: 10px; }
+.share-box img { width: 100%; max-width: 270px; border-radius: 16px; box-shadow: var(--shadow); display: block; margin: 0 auto; }
+.share-note { font-size: .78rem; color: var(--ink-soft); text-align: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tile.is-here, .sheet.pop .cardhead .big, .sheet.shake, .float-amt { animation: none !important; }
+}
+
+/* ---------- kebijakan pemerintah ---------- */
+.eco .polnote {
+  grid-column: 1 / -1;
+  font-size: .68rem;
+  line-height: 1.35;
+  background: rgba(31, 36, 48, .07);
+  border-radius: 9px;
+  padding: 6px 8px;
+  color: var(--ink);
+  text-align: left;
+}
+.eco .polnote small { color: var(--ink-soft); }
+.eqrow span { flex: 1 1 auto; min-width: 0; }
+.eqrow b { flex: 0 0 auto; white-space: nowrap; }
+.eqrow.pol { background: rgba(31, 36, 48, .06); border-radius: 8px; padding-left: 6px; padding-right: 6px; align-items: baseline; }
+.eqrow.pol span { font-weight: 700; }
+.eqnote { font-size: .68rem; color: var(--ink-soft); text-align: center; margin-top: 4px; }

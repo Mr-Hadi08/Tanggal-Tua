@@ -1,0 +1,100 @@
+# Tanggal Tua
+
+Party game digital tentang gajian yang selalu cepat pergi. 2–5 pemain, satu perangkat, 20–35 menit.
+
+- **Dokumen produk:** [PRD.md](PRD.md) (v1.1)
+- **Engine:** [engine/](engine/) — TypeScript murni, deterministik, tanpa dependensi
+- **Web (pass-and-play + online):** [web/](web/) — ES modules polos, tanpa build tool
+- **Server online:** [server/](server/) — Node polos: HTTP statis + API room + SSE
+
+## Main sekarang
+
+**Pass-and-play (satu perangkat):**
+
+```powershell
+node tools\serve.mjs          # http://127.0.0.1:5173  → "Main sekarang"
+```
+
+**Online (bareng teman):**
+
+```powershell
+node server\server.mjs        # http://127.0.0.1:8080  → "Main online — bareng teman"
+```
+
+Host membuat room (kode 6 huruf), teman membuka alamat yang sama (atau `/?room=KODE`), host menekan "Mulai permainan". Uji otomatis pemain kedua: `node tools\online-test.mjs <KODE> Bima`.
+
+**Solo vs AI:** di beranda → "Solo vs AI — lawan bot" (1–4 bot, tingkat pemula/normal/sultan, 1–3 bulan, mode Brutal). Bot main sendiri saat gilirannya.
+
+
+
+## Struktur
+
+```
+PRD.md                 dokumen produk hidup (v1.0)
+docs/test-report.txt   hasil test terakhir (47 lulus)
+docs/sim-report.md     hasil simulasi keseimbangan terakhir (400 game)
+engine/                sumber logika permainan (TypeScript)
+  src/                 types, rng, jobs, lifestyle, cards, assets, board, engine, bot, sim
+  test/                engine.test.ts, turn.test.ts, assets.test.ts, credit.test.ts, kebijakan.test.ts  (node:test)
+tools/build.mjs        strip tipe TS → web/engine/*.js (API bawaan Node)
+tools/serve.mjs        server statis lokal (127.0.0.1:5173)
+tools/online-test.mjs  bot pemain kedua untuk menguji room online
+server/server.mjs      server room online (8080)
+web/                   UI: index.html, app.js, ui.js, style.css, ui.css, engine/
+```
+
+## Perintah
+
+```powershell
+# test engine
+cd engine
+node --test "test/*.test.ts"
+
+# simulasi keseimbangan: [game] [bulan] [level] [kursi]
+node src/sim.ts 400 2 normal 4
+
+# bangun ulang engine untuk web (setelah mengubah engine/src)
+cd ..
+node tools\build.mjs
+```
+
+## Yang sudah jalan (M1–M5)
+
+- Papan **cincin persegi 8×8**: 28 petak tanggal mengelilingi papan searah jarum jam (Tanggal 25/Gajian di sudut kanan-bawah), area tengah untuk bulan, dadu, dan giliran.
+- 2 dadu, dadu kembar, gajian tiap lewat Tanggal 25.
+- 5 pekerjaan sebagai **penanda peran** saja: semua pemain mulai sama (uang Rp2 jt, gaji Rp6,5 jt, hati 5, tanpa cicilan) — seperti Monopoli. 101 kartu (tagihan 22, musibah 22, rezeki 17, dilema 22, arisan 6, pinjol 5, **kebijakan pemerintah 7**).
+- **Kartu Kebijakan pemerintah:** satu kartu diundi per gajian dan kena **semua pemain** saat masing-masing gajian — BBM naik, subsidi BBM dicabut, tarif listrik naik 15%, LPG 3 kg langka, pajak kendaraan naik, bansos cair, BBM turun. Sebagian efek hanya untuk pemilik motor/motor anak. Terlihat di strip ekonomi (sebelum gajian) dan di slip gajian.
+- Katalog 9 aset dengan **harga pasar** (sepeda 1,5 jt · HP anak 2 jt · HP/TV/kulkas 3,5 jt · motor bekas anak 8 jt · laptop 9 jt · motor 18 jt · rumah 350 jt). Beli **tunai** atau **kredit** (DP 10%, dicicil tiap gajian, bunga flat 0,3–2%/bln). Jual 50% harga; hasilnya melunasi sisa kredit dulu. Kartu ber-`requires` hanya muncul kalau barangnya dimiliki; 5 kartu dilema memberi barang lewat kredit.
+- Pinjol maksimal 2 aktif, bunga 8–15%/bulan, gagal bayar (aset dijual otomatis dari yang termurah).
+- Ekonomi berbasis **pilihan**: satu-satunya potongan rutin tiap gajian adalah **gaya hidup** (Hemat 5,9 jt · Wajar 6,4 jt · Sultan 7,1 jt; hati −1/0/+1), ditambah bunga pinjol dan cicilan barang kalau ada. Tidak ada tagihan wajib otomatis.
+- Pass-and-play 2–5 pemain: setup nama & jumlah, pilih mode Cepat/Normal/Panjang, Brutal, kartu dilema, slip gajian, dompet, pinjol, aset, **gaya hidup**, emote, layar hasil + judul lucu.
+- Simpan otomatis di perangkat (localStorage) — "Lanjutkan permainan" di beranda.
+- **Online room (M3):** kode undangan 6 huruf, lobby dengan pengaturan host (bulan, Brutal), realtime lewat SSE, token kursi, seed/rng tidak pernah dikirim ke klien.
+- **Solo vs AI (M4):** satu manusia (p0) + 1–4 bot, tiga tingkat kesulitan dari `engine/src/bot.ts`, bot bergerak otomatis tiap ±0,75 detik dan berhenti saat modal terbuka; tersimpan & bisa dilanjutkan seperti mode lain.
+- **Lapisan UI/UX (M5, `web/ui.js` + `web/ui.css`):**
+  - Onboarding 30 detik (3 langkah) di permainan pertama, sekali per perangkat.
+  - Strip ekonomi di atas papan: gaji − potongan = sisa per gajian, plus peringatan defisit.
+  - Kartu berwarna dengan ikon kategori dan nominal besar; slip gajian berbentuk persamaan (gaji, gaya hidup, bunga, cicilan, sisa).
+  - Papan ramah HP: label pendek (Dilema, Tagihan, Kejadian…), turun baris di titik wajar, ikon tidak menimpa angka; legenda ikon.
+  - Efek suara WebAudio tanpa berkas (dadu, koin, baik/buruk, menang), tombol 🔊/🔇, animasi ringan yang menghormati pengaturan kurangi gerakan.
+  - Kartu bagikan hasil 9:16 (1080×1920 PNG) dari layar hasil: juara, peringkat, pita ringkasan (gagal bayar, barang dimiliki, hutang), gelar.
+
+## Berikutnya
+
+Playtest manusia (2–3 sesi), akun/auth, penyimpanan room ke disk, hosting + domain my.id, async (giliran ditunggu berjam-jam), rate limit, PWA, lanjutan art (ilustrasi kartun, maskot, musik latar).
+
+## Deploy ke Render (gratis)
+
+Satu layanan web menyajikan situs statis sekaligus server room online (Node + SSE).
+
+1. Unggah folder ini ke repo GitHub (branch `main`).
+2. Render Dashboard → **New → Blueprint** → pilih repo → **Apply** (membaca `render.yaml`).
+   Manual: New → Web Service → Build `node tools/build.mjs`, Start `node server/server.mjs`, env `HOST=0.0.0.0`, `NODE_VERSION=24`.
+3. Link jadi: `https://<nama>.onrender.com`.
+
+Batasan paket gratis: layanan tidur setelah 15 menit tanpa lalu lintas masuk (bangun ±1 menit), room disimpan di memori (hilang saat tidur/redeploy), bandwidth 5 GB/bulan, 750 jam instance/bulan.
+
+## Catatan
+
+- Semua nama, teks kartu, papan, dan aturan ditulis baru untuk projek ini.
+- Simulasi terakhir (400 game, 2 bulan, dengan kartu kebijakan): 3,8% game ada gagal bayar, skor rata-rata Rp3,94 jt, win rate 22,2–27,8% (setara — semua mulai identik, yang menentukan adalah pilihan). Sebelum kebijakan: gagal bayar 2,3%, skor Rp4,10 jt.

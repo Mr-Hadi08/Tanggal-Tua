@@ -1,0 +1,258 @@
+// Isi kartu Tanggal Tua — data-driven, teks ditulis baru untuk projek ini.
+// Mengubah isi permainan cukup di file ini. Pekerjaan ada di jobs.ts.
+
+import type { AssetId, Card, Effect } from './types.ts'
+
+export { JOBS } from './jobs.ts'
+
+const m = (value: number): Effect => ({ kind: 'money', value })
+const h = (value: number): Effect => ({ kind: 'heart', value })
+const mv = (value: number): Effect => ({ kind: 'move', value })
+const d = (value: number): Effect => ({ kind: 'debt', value })
+// Memberi barang gratis.
+const a = (asset: AssetId): Effect => ({ kind: 'asset', value: 0, asset })
+// Ambil barang dengan kredit (DP sekarang, sisanya dicicil tiap gajian).
+const cr = (asset: AssetId): Effect => ({ kind: 'credit', value: 0, asset })
+
+const t = (id: string, title: string, text: string, money: number): Card => ({
+  id, type: 'tagihan', title, text, effects: [m(money)]
+})
+
+const mu = (id: string, title: string, text: string, effects: Effect[]): Card => ({
+  id, type: 'musibah', title, text, effects
+})
+
+const rz = (id: string, title: string, text: string, effects: Effect[]): Card => ({
+  id, type: 'rezeki', title, text, effects
+})
+
+interface Opt {
+  label: string
+  effects: Effect[]
+}
+
+const dl = (id: string, title: string, a: Opt, b: Opt): Card => ({
+  id, type: 'dilema', title, options: [a, b]
+})
+
+const tagihan: Card[] = [
+  t('tag_listrik_ac', 'AC nyala terus', 'Tagihan listrik melonjak.', -350_000),
+  t('tag_wifi', 'Wifi ngebut, jarang dipakai', 'Tetap ditagih penuh.', -350_000),
+  t('tag_kos_naik', 'Kos naik harga', 'Kenaikan mulai bulan ini.', -1_500_000),
+  t('tag_cicilan_hp', 'Cicilan HP', 'HP lama belum lunas, HP baru sudah di tangan.', -800_000),
+  t('tag_bensin', 'Bensin naik', 'Seminggu dua kali isi.', -200_000),
+  t('tag_kuota', 'Kuota habis di tengah bulan', 'Beli paket darurat.', -150_000),
+  t('tag_spp', 'Uang sekolah', 'Jatuh tempo minggu ini.', -1_200_000),
+  t('tag_kontrakan', 'Kontrakan', 'Pemilik kos menelepon pagi-pagi.', -1_800_000),
+  t('tag_gigi', 'Gigi sakit', 'Tambal gigi tidak bisa ditunda.', -600_000),
+  t('tag_servis_motor', 'Motor minta diservis', 'Rem blong, harus dibenahi.', -450_000),
+  t('tag_iuran_rt', 'Iuran RT', 'Bulan ini plus sumbangan 17-an.', -250_000),
+  t('tag_asuransi', 'Asuransi kesehatan', 'Auto-debet diam-diam.', -400_000),
+  t('tag_pajak', 'Pajak tahunan', 'Surat cinta dari negara.', -900_000),
+  t('tag_galon_gas', 'Galon dan gas', 'Dapur kosong, isi ulang.', -120_000),
+  t('tag_laundry', 'Laundry menumpuk', 'Tiga minggu tanpa cuci.', -100_000),
+  t('tag_obat', 'Obat di apotek', 'Anak demam seminggu.', -300_000),
+  t('tag_kartu_kredit', 'Tagihan kartu', 'Minimum payment dulu.', -1_000_000),
+  t('tag_tambal_ban', 'Ban bocor di jalan tol', 'Tambal plus derek.', -350_000),
+  t('tag_pinjaman_kantor', 'Potongan kantor', 'Kasbon bulan lalu dipotong.', -700_000),
+  t('tag_paket', 'Paket COD', 'Barang yang sudah lupa dipesan.', -180_000),
+  t('tag_pulsa', 'Pulsa habis', 'Nomor penting dipakai telepon.', -80_000),
+  t('tag_kos_sampah', 'Iuran sampah kos', 'Dibayar setahun penuh.', -600_000)
+]
+
+const musibah: Card[] = [
+  mu('mus_kopi_hp', 'HP kesiram kopi', 'Servis atau hati yang tersiksa.', [m(-500_000)]),
+  mu('mus_macet', 'Macet tiga jam', 'Mundur tiga petak, hati lelah.', [mv(-3), h(-1)]),
+  mu('mus_hujan', 'Kehujanan tanpa payung', 'Demam ringan, hati menurun.', [h(-1), m(-100_000)]),
+  mu('mus_tilang', 'Kena tilang', 'Surat kuning di tangan.', [m(-500_000)]),
+  mu('mus_dompet', 'Dompet ketinggalan', 'Uang jajan hilang.', [m(-300_000)]),
+  mu('mus_kunci', 'Kunci tertinggal di dalam', 'Bayar tukang kunci.', [m(-200_000), h(-1)]),
+  mu('mus_atap_bocor', 'Atap bocor', 'Hujan pertama bulan ini.', [m(-800_000)]),
+  mu('mus_antrean', 'Antrean panjang', 'Seharian di loket.', [h(-1)]),
+  mu('mus_ponsel_hilang', 'Ponsel hilang di angkot', 'Hati dan dompet sekaligus.', [m(-1_000_000), h(-1)]),
+  mu('mus_listrik_padam', 'Listrik padam semalaman', 'Kulkas ikut menangis.', [m(-250_000)]),
+  mu('mus_banjir', 'Banjir kecil', 'Bersih-bersih dan ganti barang.', [m(-600_000), h(-1)]),
+  mu('mus_utang_teman', 'Teman menagih', 'Utang lama ditagih di grup.', [m(-400_000), h(-1)]),
+  mu('mus_salah_antar', 'Paket salah alamat', 'Barang orang, dititipkan padamu.', [h(-1)]),
+  mu('mus_telfon_pinjol', 'Ditelepon penagih', 'Nomor disebar ke kontak.', [h(-2)])
+]
+
+const rezeki: Card[] = [
+  rz('rez_freelance', 'Bonus proyek freelance', 'Klien lama kembali.', [m(1_500_000)]),
+  rz('rez_kado_ibu', 'Kado dari ibu', 'Ibu selalu tahu.', [m(250_000), h(2)]),
+  rz('rez_thr', 'THR dadakan', 'Rezeki dari kantor lama.', [m(1_000_000)]),
+  rz('rez_jual_barang', 'Barang lama laku', 'Marketplace menyelamatkan.', [m(400_000)]),
+  rz('rez_cashback', 'Cashback', 'Dompet digital berbaik hati.', [m(150_000)]),
+  rz('rez_nikah_teman', 'Dapat rezeki dari pernikahan', 'Souvenir dan angpao.', [m(300_000), h(1)]),
+  rz('rez_undian', 'Menang undian warung', 'Hadiah kecil tapi nyata.', [m(500_000)]),
+  rz('rez_lembur_bonus', 'Lembur dibayar', 'Tiga malam lembur.', [m(700_000), h(-1)]),
+  rz('rez_teman_bayar', 'Utang teman dibayar', 'Akhirnya cair juga.', [m(600_000)]),
+  rz('rez_bansos', 'Bansos datang', 'Tepat waktu.', [m(300_000), h(1)]),
+  rz('rez_nebeng', 'Nebeng orang baik', 'Tidak jadi bayar ojek.', [m(100_000)]),
+  rz('rez_bunga_tabungan', 'Bunga tabungan', 'Sedikit tapi menolong.', [m(80_000)]),
+  rz('rez_order_banyak', 'Orderan ramai', 'Satu hari penuh tanpa berhenti.', [m(350_000), h(-1)])
+]
+
+const dilema: Card[] = [
+  dl('dil_flash_sale', 'Flash sale jam 12 malam',
+    { label: 'Beli sekarang', effects: [m(-400_000), h(2)] },
+    { label: 'Lewati', effects: [h(-1)] }),
+  dl('dil_ngopi', 'Ngopi bareng teman',
+    { label: 'Ikut', effects: [m(-75_000), h(1)] },
+    { label: 'Tolak', effects: [] }),
+  dl('dil_kondangan', 'Undangan pernikahan teman jauh',
+    { label: 'Datang', effects: [m(-300_000), h(1)] },
+    { label: 'Titip amplop saja', effects: [m(-150_000)] }),
+  dl('dil_pinjol_iklan', 'Iklan pinjol muncul di HP',
+    { label: 'Coba daftar', effects: [d(1_000_000), m(1_000_000)] },
+    { label: 'Tutup iklannya', effects: [h(1)] }),
+  dl('dil_liburan', 'Ajak teman liburan akhir pekan',
+    { label: 'Berangkat', effects: [m(-900_000), h(3)] },
+    { label: 'Di rumah saja', effects: [h(-1)] }),
+  dl('dil_ojol_makan', 'Makan enak lewat aplikasi',
+    { label: 'Pesan', effects: [m(-90_000), h(1)] },
+    { label: 'Masak mie', effects: [m(-15_000)] }),
+  dl('dil_gadget_baru', 'HP baru rilis',
+    { label: 'Ganti sekarang (tukar tambah)', effects: [m(-2_000_000), h(2)] },
+    { label: 'Tahan dulu', effects: [h(-1)] }),
+  dl('dil_kasih_ortu', 'Kirim uang ke orang tua',
+    { label: 'Kirim', effects: [m(-500_000), h(3)] },
+    { label: 'Bulan ini belum', effects: [h(-2)] }),
+  dl('dil_lembur', 'Ditawari lembur akhir pekan',
+    { label: 'Ambil', effects: [m(600_000), h(-2)] },
+    { label: 'Tolak', effects: [h(1)] }),
+  dl('dil_arisan_naik', 'Arisan naik setoran',
+    { label: 'Ikut naik', effects: [m(-200_000), h(1)] },
+    { label: 'Keluar arisan', effects: [h(-2)] }),
+  dl('dil_hutang_teman', 'Teman pinjam uang',
+    { label: 'Pinjami', effects: [m(-400_000), h(1)] },
+    { label: 'Bilang belum ada', effects: [h(-1)] }),
+  dl('dil_jual_motor', 'Tawaran beli motor lama',
+    { label: 'Jual', effects: [m(800_000), h(-1)] },
+    { label: 'Simpan', effects: [] }),
+  dl('dil_servis_gadget', 'Layar retak',
+    { label: 'Ganti layar', effects: [m(-600_000)] },
+    { label: 'Pakai selotip', effects: [h(-1)] }),
+  dl('dil_kopi_mahal', 'Kopi kekinian',
+    { label: 'Beli', effects: [m(-30_000), h(1)] },
+    { label: 'Kopi sachet', effects: [] }),
+  dl('dil_tabungan', 'Sisa uang bulan ini',
+    { label: 'Ditabung', effects: [m(-100_000), h(2)] },
+    { label: 'Dipakai jajan', effects: [h(1)] }),
+  dl('dil_paket_data', 'Tawaran paket data tahunan',
+    { label: 'Ambil', effects: [m(-700_000), h(1)] },
+    { label: 'Bulanan saja', effects: [] }),
+  dl('dil_kado_kantor', 'Patungan kado rekan kantor',
+    { label: 'Ikut patungan', effects: [m(-150_000), h(1)] },
+    { label: 'Pura-pura tidak tahu', effects: [h(-1)] })
+]
+
+const arisan: Card[] = [
+  { id: 'ari_dapat', type: 'arisan', title: 'Kamu dapat arisan!', text: 'Seluruh pool jadi milikmu.', effects: [m(0)] },
+  { id: 'ari_dapat_2', type: 'arisan', title: 'Arisan jatuh ke kamu', text: 'Rezeki dari grup WA.', effects: [m(0)] },
+  { id: 'ari_batal', type: 'arisan', title: 'Arisan batal', text: 'Yang punya acara tidak jadi pergi.', effects: [h(-1)] },
+  { id: 'ari_telat', type: 'arisan', title: 'Setoran telat', text: 'Ditegur di grup.', effects: [m(-100_000), h(-1)] },
+  { id: 'ari_tuan_rumah', type: 'arisan', title: 'Tuan rumah arisan', text: 'Suguhan jadi tanggunganmu.', effects: [m(-250_000)] },
+  { id: 'ari_teman_menang', type: 'arisan', title: 'Teman menang arisan', text: 'Bukan rezekimu, tapi tetap ikut senang.', effects: [h(1)] }
+]
+
+const pinjol: Card[] = [
+  { id: 'pj_tenang', type: 'pinjol', title: 'Pinjol Tenang Aja', text: 'Cair cepat, bunga 15% per bulan.', effects: [d(1_000_000)] },
+  { id: 'pj_cepat', type: 'pinjol', title: 'Pinjol Cair Cepat', text: 'Bunga 12% per bulan.', effects: [d(500_000)] },
+  { id: 'pj_sultan', type: 'pinjol', title: 'Pinjol Sultan Kilat', text: 'Bunga 10% per bulan, plafon besar.', effects: [d(2_000_000)] },
+  { id: 'pj_dana', type: 'pinjol', title: 'Pinjol Dana Dadakan', text: 'Bunga 14% per bulan.', effects: [d(1_500_000)] },
+  { id: 'pj_koperasi', type: 'pinjol', title: 'Koperasi Kantor', text: 'Bunga 8% per bulan, tapi potong gaji.', effects: [d(1_200_000)] }
+]
+
+// ---------- kartu khusus aset ----------
+// Ber-requires: hanya ikut diundi kalau pemain memiliki barangnya.
+musibah.push(
+  { ...mu('mus_hp_anak_kesiram', 'HP anak kesiram air', 'Bekas minum anak, layarnya mati.', [m(-350_000), h(-1)]), requires: 'hp_anak' },
+  { ...mu('mus_hp_anak_hilang', 'HP anak hilang di sekolah', 'Ditinggal di kelas, tidak kembali.', [m(-800_000), h(-2)]), requires: 'hp_anak' },
+  { ...mu('mus_motor_anak_mogok', 'Motor bekas anak mogok', 'Tidak mau hidup di depan sekolah.', [m(-400_000), h(-1)]), requires: 'motor_anak' },
+  { ...mu('mus_laptop_mati', 'Laptop mati mendadak', 'Data belum tersimpan.', [m(-1_200_000)]), requires: 'laptop' },
+  { ...mu('mus_kulkas_mati', 'Kulkas mati', 'Isinya bau, teknisi datang.', [m(-900_000), h(-1)]), requires: 'kulkas' },
+  { ...mu('mus_tv_pecah', 'TV kena bola', 'Layar retak dari tengah.', [m(-700_000)]), requires: 'tv' },
+  { ...mu('mus_sepeda_hilang', 'Sepeda anak hilang', 'Rantainya putus, sepedanya raib.', [m(-400_000), h(-1)]), requires: 'sepeda' },
+  { ...mu('mus_pompa_mati', 'Pompa air rumah mati', 'Mandi pakai gayung seminggu.', [m(-600_000), h(-1)]), requires: 'rumah' }
+)
+
+rezeki.push(
+  { ...rz('rez_anak_pintar', 'HP anak dipakai belajar', 'Nilai anak naik, hati ikut senang.', [h(1)]), requires: 'hp_anak' },
+  { ...rz('rez_motor_anak_cari', 'Motor anak dipakai kerja sampingan', 'Anak ikut cari uang.', [m(300_000), h(-1)]), requires: 'motor_anak' },
+  { ...rz('rez_kamar_kontrakan', 'Kamar rumah dikontrakkan', 'Ada yang menyewa bulan ini.', [m(450_000)]), requires: 'rumah' },
+  { ...rz('rez_laptop_freelance', 'Laptop dipakai proyek sampingan', 'Klien bayar tepat waktu.', [m(600_000)]), requires: 'laptop' }
+)
+
+dilema.push(
+  dl('dil_anak_minta_hp', 'Anak minta HP sendiri',
+    { label: 'Kreditkan HP', effects: [cr('hp_anak'), h(1)] },
+    { label: 'Pakai HP lama', effects: [h(-1)] }),
+  dl('dil_anak_minta_motor', 'Anak minta motor ke sekolah',
+    { label: 'Kreditkan motor bekas', effects: [cr('motor_anak'), h(1)] },
+    { label: 'Naik angkot saja', effects: [h(-1)] }),
+  dl('dil_anak_minta_sepeda', 'Anak minta sepeda',
+    { label: 'Kreditkan sepeda', effects: [cr('sepeda'), h(1)] },
+    { label: 'Nanti dulu', effects: [h(-1)] }),
+  dl('dil_butuh_laptop', 'Kerja butuh laptop',
+    { label: 'Kredit laptop', effects: [cr('laptop'), h(1)] },
+    { label: 'Pinjam punya teman', effects: [h(-1)] }),
+  dl('dil_kulkas_bau', 'Kulkas lama mulai bau',
+    { label: 'Kredit kulkas baru', effects: [cr('kulkas'), h(1)] },
+    { label: 'Tahan dulu', effects: [h(-1)] })
+)
+
+// ---------- kartu kebijakan pemerintah ----------
+// Kena SEMUA pemain sekaligus pada gajian bulan itu (bukan satu orang yang mendarat).
+// Efek boleh bersyarat aset lewat `needsAsset`: hanya berlaku untuk pemain yang
+// memiliki salah satu barang itu (mis. pajak kendaraan → yang punya motor).
+
+const naik = (id: string, title: string, text: string, effects: Effect[]): Card => ({
+  id, type: 'kebijakan', title, text, effects
+})
+
+const kebijakan: Card[] = [
+  naik('keb_bbm_naik', 'BBM naik Rp2.000 per liter',
+    'Harga BBM naik mulai malam ini. Semua ikut bayar; yang punya kendaraan lebih banyak.',
+    [m(-200_000), { kind: 'money', value: -250_000, needsAsset: ['motor', 'motor_anak'] }]),
+  naik('keb_subsidi_bbm', 'Subsidi BBM dicabut',
+    'Pertalite dan solar bukan lagi barang subsidi. Ongkos angkutan ikut naik.',
+    [m(-150_000), { kind: 'money', value: -350_000, needsAsset: ['motor', 'motor_anak'] }]),
+  naik('keb_listrik_naik', 'Tarif listrik naik 15%',
+    'PLN menyesuaikan tarif. AC dan setrika jadi barang mewah.',
+    [m(-150_000), h(-1)]),
+  naik('keb_lpg_langka', 'LPG 3 kg langka',
+    'Gas melon hilang dari warung. Antre dua jam atau beli yang non-subsidi.',
+    [m(-250_000), h(-1)]),
+  naik('keb_pajak_kendaraan', 'Pajak kendaraan naik',
+    'PKB tahun ini naik. Yang punya motor ikut bayar; yang jalan kaki aman.',
+    [{ kind: 'money', value: -300_000, needsAsset: ['motor', 'motor_anak'] }, { kind: 'heart', value: -1, needsAsset: ['motor', 'motor_anak'] }]),
+  naik('keb_bansos_cair', 'Bansos cair',
+    'Bantuan sosial turun sebelum akhir bulan. Semua pemain ikut dapat.',
+    [m(300_000), h(1)]),
+  naik('keb_bbm_turun', 'BBM turun Rp1.000 per liter',
+    'Harga turun setelah rapat semalam. Semua ikut senang.',
+    [m(150_000), h(1)])
+]
+
+export const DECKS: Record<string, Card[]> = {
+  tagihan,
+  musibah,
+  rezeki,
+  dilema,
+  arisan,
+  pinjol,
+  kebijakan
+}
+
+export const PINJOL_RATES: Record<string, number> = {
+  pj_tenang: 0.15,
+  pj_cepat: 0.12,
+  pj_sultan: 0.1,
+  pj_dana: 0.14,
+  pj_koperasi: 0.08
+}
+
+export function deck(name: string): Card[] {
+  return DECKS[name] ?? []
+}

@@ -1,0 +1,631 @@
+// Engine Tanggal Tua — reducer deterministik.
+// Semua perubahan state lewat applyIntent(); tidak ada RNG di luar state.
+//
+// Prinsip ekonomi (pemilik, 23 Des 2026): semua pemain mulai dengan modal dan
+// gaji yang sama (seperti Monopoli); tidak ada tagihan/cicilan bawaan di awal.
+// Pengeluaran rutin lahir dari PILIHAN pemain: gaya hidup (lifestyle.ts),
+// kredit aset (assets.ts), pinjol — ditambah kartu tagihan di papan.
+
+import { makeRng, nextInt, shuffle } from './rng.ts'
+import type {
+  AssetId,
+  Card,
+  Effect,
+  GameState,
+  Intent,
+  PlayerState,
+  Result
+} from './types.ts'
+import { PINJOL_RATES, deck } from './cards.ts'
+import { JOBS, jobById } from './jobs.ts'
+import { DEFAULT_LIFESTYLE, lifestyleById } from './lifestyle.ts'
+import { BOARD_SIZE, tileAt, tileDate } from './board.ts'
+import { ASSET_BY_ID, ASSET_PRICES, ASSETS, assetName, creditPlan } from './assets.ts'
+
+export const START_MONEY_FLOOR = 500_000
+export const MIN_PRINCIPAL_PAY = 200_000
+export const ARISAN_SETOR = 100_000
+export const ARISAN_TARGET = 500_000
+export const HEART_MAX = 10
+export const MAX_LOANS = 2
+export const HEAVY_HIT = 1_000_000
+export const BRUTAL_STEP = 200_000
+
+export { ASSET_PRICES, ASSET_BY_ID, ASSETS } from './assets.ts'
+export { LIFESTYLES, lifestyleById } from './lifestyle.ts'
+
+export interface SetupOptions {
+  players: { id: string; name: string; jobId?: string }[]
+  seed: number
+  maxMonths?: number
+  brutal?: boolean
+}
+
+function rngOf(s: GameState) {
+  return { s: s.rng }
+}
+
+function log(s: GameState, playerId: string, text: string) {
+  s.log.push({ turn: s.turn, playerId, text })
+  s.lastEvent = text
+}
+
+function currentPlayer(s: GameState): PlayerState {
+  return s.players[s.current]
+}
+
+export function setup(opts: SetupOptions): GameState {
+  const r = makeRng(opts.seed)
+  const ids = shuffle(r, opts.players.map((p) => p.id))
+  const order = ids.map((id) => opts.players.find((p) => p.id === id)!)
+  const players: PlayerState[] = order.map((p) => {
+    const job = p.jobId ? jobById(p.jobId) : JOBS[nextInt(r, JOBS.length)]
+    return {
+      id: p.id,
+      name: p.name,
+      jobId: job.id,
+      money: job.uangAwal,
+      heart: 5,
+      fails: 0,
+      position: 0,
+      laps: 0,
+      assets: [],
+      loans: [],
+      installments: [],
+      lifestyle: DEFAULT_LIFESTYLE,
+      arisanPaid: 0,
+      doublesUsed: 0
+    }
+  })
+  // Satu kartu kebijakan pemerintah per gajian, diundi sekali di awal.
+  const maxMonths = opts.maxMonths ?? 2
+  const policies = shuffle(r, deck('kebijakan').map((c) => c.id)).slice(0, Math.min(maxMonths, deck('kebijakan').length))
+  const s: GameState = {
+    seed: opts.seed,
+    rng: r.s,
+    phase: 'AWAIT_ROLL',
+    turn: 1,
+    current: 0,
+    players,
+    dice: [],
+    pendingCard: null,
+    pool: 0,
+    month: 1,
+    maxMonths,
+    brutal: opts.brutal ?? false,
+    policies,
+    log: [],
+    lastEvent: 'Permainan dimulai.'
+  }
+  log(s, players[0].id, `${players[0].name} mulai lebih dulu.`)
+  return s
+}
+
+function clone(s: GameState): GameState {
+  return {
+    ...s,
+    players: s.players.map((p) => ({
+      ...p,
+      assets: [...p.assets],
+      loans: p.loans.map((l) => ({ ...l })),
+      installments: p.installments.map((i) => ({ ...i }))
+    })),
+    dice: [...s.dice],
+    policies: [...(s.policies ?? [])],
+    pendingCard: s.pendingCard
+      ? { cardId: s.pendingCard.cardId, drawn: s.pendingCard.drawn }
+      : null,
+    log: [...s.log]
+  }
+}
+
+export function totalDebt(p: PlayerState): number {
+  return p.loans.reduce((a, l) => a + l.principal, 0)
+}
+
+export function assetValue(p: PlayerState): number {
+  return p.assets.reduce((a, id) => a + (ASSET_PRICES[id] ?? 0), 0)
+}
+
+export function totalCredit(p: PlayerState): number {
+  return (p.installments ?? []).reduce((a, i) => a + i.remaining, 0)
+}
+
+export function score(p: PlayerState): number {
+  return p.money + assetValue(p) - totalDebt(p) - totalCredit(p) + p.heart * 500_000 - p.fails * 1_000_000
+}
+
+export function monthOf(s: GameState, p: PlayerState = currentPlayer(s)): number {
+  return p.laps + 1
+}
+
+// ---------- efek ----------
+
+// Musibah berat (hati habis). Tidak memanggil payMoney supaya tidak
+// terjadi rekursi gagal bayar -> hati habis -> gagal bayar -> ...
+function heavyMusibah(s: GameState, p: PlayerState) {
+  p.heart = 2
+  const before = p.money
+  p.money = Math.max(0, p.money - HEAVY_HIT)
+  log(s, p.id, `${p.name} kehabisan hati — musibah berat: hilang Rp${(before - p.money).toLocaleString('id-ID')}.`)
+}
+
+function payMoney(s: GameState, p: PlayerState, amount: number) {
+  if (amount >= 0) {
+    p.money += amount
+    return
+  }
+  const need = -amount
+  if (p.money >= need) {
+    p.money -= need
+    return
+  }
+  // Kekurangan: jual aset 50%, lalu gagal bayar (hati -2).
+  let short = need - p.money
+  p.money = 0
+  // Jual yang termurah dulu supaya kerugian sesedikit mungkin.
+  const order = [...p.assets].sort((a, b) => ASSET_PRICES[a] - ASSET_PRICES[b])
+  for (const id of order) {
+    if (short <= 0) break
+    const idx = p.assets.indexOf(id)
+    if (idx >= 0) {
+      const cash = Math.floor(ASSET_PRICES[id] / 2)
+      p.assets.splice(idx, 1)
+      p.money += cash
+      log(s, p.id, `${p.name} menjual ${assetName(id)} (Rp${cash.toLocaleString('id-ID')}) untuk menutup tagihan.`)
+      const inst = p.installments.find((x) => x.asset === id)
+      if (inst) {
+        p.installments = p.installments.filter((x) => x !== inst)
+        log(s, p.id, `Cicilan ${assetName(id)} dihentikan — barangnya sudah terjual.`)
+      }
+      short = Math.max(0, short - cash)
+    }
+  }
+  if (short > 0) {
+    p.money -= short // tercatat minus, tertutup di gajian berikutnya
+    p.fails += 1
+    p.heart = Math.max(0, p.heart - 2)
+    log(s, p.id, `${p.name} gagal bayar Rp${short.toLocaleString('id-ID')}. Hati -2.`)
+    if (p.heart <= 0) heavyMusibah(s, p)
+  }
+}
+
+function addHeart(s: GameState, p: PlayerState, delta: number) {
+  p.heart = Math.min(HEART_MAX, p.heart + delta)
+  if (p.heart <= 0) heavyMusibah(s, p)
+}
+
+function addDebt(s: GameState, p: PlayerState, principal: number, rate = 0.15) {
+  if (p.loans.length >= MAX_LOANS) {
+    log(s, p.id, `${p.name} tidak bisa ambil pinjol lagi (maksimal ${MAX_LOANS}).`)
+    return
+  }
+  p.loans.push({ id: `loan_${s.turn}_${p.loans.length}`, principal, rate })
+  p.money += principal
+  log(s, p.id, `${p.name} mengambil pinjaman Rp${principal.toLocaleString('id-ID')} (bunga ${Math.round(rate * 100)}%/bulan).`)
+}
+
+// Ambil barang secara kredit: bayar DP sekarang, sisanya dicicil tiap gajian.
+function takeCredit(s: GameState, p: PlayerState, assetId: AssetId): boolean {
+  const def = ASSET_BY_ID[assetId]
+  if (!def) return false
+  if (p.assets.includes(assetId)) return false
+  const plan = creditPlan(def)
+  if (p.money < plan.dp) return false
+  p.money -= plan.dp
+  p.assets.push(assetId)
+  p.installments.push({ asset: assetId, monthly: plan.monthly, monthsLeft: plan.tenor, remaining: plan.total })
+  log(s, p.id, `${p.name} ambil ${def.name} kredit: DP Rp${plan.dp.toLocaleString('id-ID')}, cicilan Rp${plan.monthly.toLocaleString('id-ID')}/bulan × ${plan.tenor} bulan.`)
+  return true
+}
+
+function applyEffect(s: GameState, p: PlayerState, e: Effect) {
+  if (e.kind === 'money') payMoney(s, p, e.value)
+  else if (e.kind === 'heart') addHeart(s, p, e.value)
+  else if (e.kind === 'debt') addDebt(s, p, e.value)
+  else if (e.kind === 'move') p.position = (p.position + e.value + BOARD_SIZE) % BOARD_SIZE
+  else if (e.kind === 'asset' && e.asset && !p.assets.includes(e.asset)) {
+    p.assets.push(e.asset)
+    log(s, p.id, `${p.name} dapat ${assetName(e.asset)}.`)
+  } else if (e.kind === 'credit' && e.asset) {
+    takeCredit(s, p, e.asset)
+  }
+}
+
+function applyEffects(s: GameState, p: PlayerState, effects: Effect[] = []) {
+  for (const e of effects) applyEffect(s, p, e)
+}
+
+// ---------- kebijakan pemerintah ----------
+// Satu kartu per gajian (lihat GameState.policies). Berlaku untuk SEMUA pemain
+// sekaligus saat masing-masing gajian, bukan hanya yang mendarat di satu petak.
+
+export function policyById(id: string): Card | null {
+  return deck('kebijakan').find((c) => c.id === id) ?? null
+}
+
+/** Efek yang berlaku untuk pemain ini: tanpa syarat aset, atau asetnya dimiliki. */
+export function applicableEffects(p: PlayerState, effects: Effect[] = []): Effect[] {
+  return effects.filter((e) => !e.needsAsset || e.needsAsset.some((id) => p.assets.includes(id)))
+}
+
+/** Angka kebijakan untuk pemain ini: berapa uang dan hati yang kena. */
+export function policyImpact(p: PlayerState, card: Card): { money: number; heart: number } {
+  const eff = applicableEffects(p, card.effects ?? [])
+  let money = 0
+  let heart = 0
+  for (const e of eff) {
+    if (e.kind === 'money') money += e.value
+    else if (e.kind === 'heart') heart += e.value
+  }
+  return { money, heart }
+}
+
+/** Kebijakan untuk gajian ke-{lap} (lap 1 = gajian pertama pemain). */
+export function policyForLap(s: GameState, lap: number): Card | null {
+  const id = s.policies?.[lap - 1]
+  return id ? policyById(id) : null
+}
+
+/** Kebijakan yang akan kena pemain ini pada gajian berikutnya (null kalau sudah selesai). */
+export function nextPolicy(s: GameState, p: PlayerState): Card | null {
+  if (p.laps >= s.maxMonths) return null
+  return policyForLap(s, p.laps + 1)
+}
+
+function applyPolicy(s: GameState, p: PlayerState, card: Card) {
+  const eff = applicableEffects(p, card.effects ?? [])
+  if (eff.length === 0) {
+    log(s, p.id, `Kebijakan: ${card.title} — ${p.name} tidak kena.`)
+    return
+  }
+  const imp = policyImpact(p, card)
+  for (const e of eff) applyEffect(s, p, e)
+  const bits: string[] = []
+  if (imp.money < 0) bits.push(`kena Rp${Math.abs(imp.money).toLocaleString('id-ID')}`)
+  else if (imp.money > 0) bits.push(`dapat Rp${imp.money.toLocaleString('id-ID')}`)
+  if (imp.heart < 0) bits.push(`hati −${Math.abs(imp.heart)}`)
+  else if (imp.heart > 0) bits.push(`hati +${imp.heart}`)
+  log(s, p.id, `Kebijakan: ${card.title} — ${p.name} ${bits.join(', ')}.`)
+}
+
+// ---------- gajian ----------
+
+// Potongan tiap gajian HANYA dari pilihan pemain:
+// gaya hidup (dipilih), bunga + pokok pinjol, dan cicilan barang kredit.
+export function monthlyBill(month: number, brutal: boolean, lifestyleId: string) {
+  const life = lifestyleById(lifestyleId)
+  const inflation = brutal ? (month - 1) * BRUTAL_STEP : 0
+  return { lifestyle: life.cost, inflation, total: life.cost + inflation, life }
+}
+
+function payday(s: GameState) {
+  const p = currentPlayer(s)
+  const job = jobById(p.jobId)
+  const month = monthOf(s, p)
+  const bill = monthlyBill(month, s.brutal, p.lifestyle)
+  p.money += job.gaji
+  log(s, p.id, `${p.name} gajian Rp${job.gaji.toLocaleString('id-ID')} (bulan ${month}).`)
+
+  payMoney(s, p, -bill.total)
+  log(s, p.id, `Gaya hidup ${bill.life.name} Rp${bill.total.toLocaleString('id-ID')} dibayar${bill.inflation ? ` (termasuk inflasi Rp${bill.inflation.toLocaleString('id-ID')})` : ''}.`)
+
+  // Kebijakan pemerintah bulan ini: kena semua pemain, termasuk yang tidak lempar dadu.
+  const pol = policyForLap(s, p.laps)
+  if (pol) applyPolicy(s, p, pol)
+
+  if (p.loans.length > 0) {
+    let interest = 0
+    for (const l of p.loans) interest += Math.round((l.principal * l.rate) / 1000) * 1000
+    payMoney(s, p, -interest)
+    log(s, p.id, `Bunga pinjol Rp${interest.toLocaleString('id-ID')} dibayar.`)
+    let left = MIN_PRINCIPAL_PAY
+    for (const l of p.loans) {
+      if (left <= 0) break
+      const take = Math.min(l.principal, left)
+      l.principal -= take
+      left -= take
+    }
+    p.loans = p.loans.filter((l) => l.principal > 0)
+  }
+
+  for (const inst of [...p.installments]) {
+    if (!p.assets.includes(inst.asset)) {
+      p.installments = p.installments.filter((x) => x !== inst)
+      continue
+    }
+    const due = Math.min(inst.monthly, inst.remaining)
+    payMoney(s, p, -due)
+    if (!p.assets.includes(inst.asset)) continue
+    inst.remaining -= due
+    inst.monthsLeft -= 1
+    log(s, p.id, `Cicilan ${assetName(inst.asset)} Rp${due.toLocaleString('id-ID')} dibayar (sisa Rp${Math.max(0, inst.remaining).toLocaleString('id-ID')}).`)
+    if (inst.remaining <= 0) {
+      p.installments = p.installments.filter((x) => x !== inst)
+      log(s, p.id, `${assetName(inst.asset)} lunas.`)
+    }
+  }
+
+  // Hati ikut gaya hidup: hemat menguras, sultan menyenangkan.
+  if (bill.life.heart !== 0) addHeart(s, p, bill.life.heart)
+  if (p.money < START_MONEY_FLOOR) addHeart(s, p, -1)
+
+  if (p.laps >= s.maxMonths) {
+    log(s, p.id, `${p.name} sudah menyelesaikan ${s.maxMonths} bulan.`)
+    if (s.players.every((q) => q.laps >= s.maxMonths)) {
+      s.phase = 'GAME_END'
+      log(s, p.id, 'Semua pemain selesai. Permainan berakhir.')
+    }
+  }
+}
+
+// ---------- petak ----------
+
+// Kartu ber-`requires` hanya ikut diundi kalau pemain memiliki aset itu.
+export function cardPool(kind: string, p: PlayerState): Card[] {
+  return deck(kind).filter((c) => !c.requires || p.assets.includes(c.requires))
+}
+
+function drawFrom(s: GameState, kind: string, p: PlayerState): Card {
+  const r = rngOf(s)
+  const pool = cardPool(kind, p)
+  const card = pool[nextInt(r, pool.length)]
+  s.rng = r.s
+  return card
+}
+
+function resolveTile(s: GameState) {
+  const p = currentPlayer(s)
+  const kind = tileAt(p.position)
+  const day = tileDate(p.position)
+  log(s, p.id, `${p.name} mendarat di ${kind} (tanggal ${day}).`)
+
+  switch (kind) {
+    case 'belanja': {
+      const card = drawFrom(s, 'dilema', p)
+      s.pendingCard = { cardId: card.id, drawn: card }
+      s.phase = 'AWAIT_CARD'
+      return
+    }
+    case 'tagihan': {
+      const card = drawFrom(s, 'tagihan', p)
+      applyEffects(s, p, card.effects)
+      log(s, p.id, `Tagihan: ${card.title}`)
+      s.phase = 'AWAIT_ACTION'
+      return
+    }
+    case 'kejadian': {
+      const r = rngOf(s)
+      const isMusibah = nextInt(r, 2) === 0
+      s.rng = r.s
+      const card = drawFrom(s, isMusibah ? 'musibah' : 'rezeki', p)
+      applyEffects(s, p, card.effects)
+      log(s, p.id, `${isMusibah ? 'Musibah' : 'Rezeki'}: ${card.title}`)
+      s.phase = 'AWAIT_ACTION'
+      return
+    }
+    case 'sosial': {
+      if (p.money >= ARISAN_SETOR) {
+        p.money -= ARISAN_SETOR
+        p.arisanPaid += ARISAN_SETOR
+        s.pool += ARISAN_SETOR
+        log(s, p.id, `${p.name} setor arisan Rp${ARISAN_SETOR.toLocaleString('id-ID')} (pool Rp${s.pool.toLocaleString('id-ID')}).`)
+      } else {
+        addHeart(s, p, -1)
+        log(s, p.id, `${p.name} tidak sanggup setor arisan. Hati -1.`)
+      }
+      if (s.pool >= ARISAN_TARGET) {
+        const card = drawFrom(s, 'arisan', p)
+        const gets = card.id === 'ari_dapat' || card.id === 'ari_dapat_2'
+        if (gets) {
+          p.money += s.pool
+          log(s, p.id, `Arisan: ${p.name} menang Rp${s.pool.toLocaleString('id-ID')}!`)
+          s.pool = 0
+        } else {
+          applyEffects(s, p, card.effects)
+          log(s, p.id, `Arisan: ${card.title}`)
+        }
+      }
+      s.phase = 'AWAIT_ACTION'
+      return
+    }
+    case 'warung': {
+      payMoney(s, p, -50_000)
+      addHeart(s, p, 1)
+      log(s, p.id, `${p.name} mampir warung: hati +1, Rp50.000.`)
+      s.phase = 'AWAIT_ACTION'
+      return
+    }
+    case 'bank': {
+      log(s, p.id, `${p.name} di bank — bisa ambil pinjol, lunasi, atau beli aset.`)
+      s.phase = 'AWAIT_ACTION'
+      return
+    }
+    case 'gajian':
+    default:
+      s.phase = 'AWAIT_ACTION'
+  }
+}
+
+function nextTurn(s: GameState) {
+  const p = currentPlayer(s)
+  const isDouble = s.dice.length === 2 && s.dice[0] === s.dice[1]
+  if (isDouble && p.doublesUsed < 1 && p.laps < s.maxMonths) {
+    p.doublesUsed += 1
+    s.phase = 'AWAIT_ROLL'
+    log(s, p.id, `${p.name} dapat dadu kembar — lempar lagi.`)
+    return
+  }
+  p.doublesUsed = 0
+  // Pemain yang bulannya sudah selesai dilewati; giliran pindah ke yang belum.
+  const n = s.players.length
+  for (let i = 1; i <= n; i++) {
+    const idx = (s.current + i) % n
+    if (s.players[idx].laps < s.maxMonths) {
+      s.current = idx
+      s.turn += 1
+      s.month = monthOf(s)
+      s.phase = 'AWAIT_ROLL'
+      return
+    }
+  }
+  s.phase = 'GAME_END'
+  log(s, p.id, 'Semua pemain selesai. Permainan berakhir.')
+}
+
+// ---------- aksi ----------
+
+function err(s: GameState, msg: string): Result {
+  return { ok: false, state: s, error: msg }
+}
+
+export function applyIntent(state: GameState, playerId: string, intent: Intent): Result {
+  if (state.phase === 'GAME_END') return err(state, 'Permainan sudah selesai.')
+  const s = clone(state)
+  const p = currentPlayer(s)
+  if (p.id !== playerId) return err(state, 'Bukan giliran pemain ini.')
+
+  switch (intent.type) {
+    case 'roll': {
+      if (s.phase !== 'AWAIT_ROLL') return err(state, 'Fase tidak memungkinkan lempar dadu.')
+      const r = rngOf(s)
+      const a = nextInt(r, 6) + 1
+      const b = nextInt(r, 6) + 1
+      s.rng = r.s
+      s.dice = [a, b]
+      const steps = a + b
+      const passedStart = p.position + steps >= BOARD_SIZE
+      p.position = (p.position + steps) % BOARD_SIZE
+      log(s, p.id, `${p.name} melempar ${a}+${b} = ${steps}.`)
+      if (passedStart) {
+        p.laps += 1
+        log(s, p.id, `${p.name} melewati Tanggal 25.`)
+        payday(s)
+      }
+      if (s.phase !== 'GAME_END') resolveTile(s)
+      return { ok: true, state: s }
+    }
+    case 'choose_option': {
+      if (s.phase !== 'AWAIT_CARD' || !s.pendingCard) return err(state, 'Tidak ada kartu yang menunggu pilihan.')
+      const card = s.pendingCard.drawn
+      const opt = card.options?.[intent.optionIndex]
+      if (!opt) return err(state, 'Pilihan tidak tersedia.')
+      applyEffects(s, p, opt.effects)
+      log(s, p.id, `${p.name} memilih "${opt.label}" pada ${card.title}.`)
+      s.pendingCard = null
+      s.phase = 'AWAIT_ACTION'
+      return { ok: true, state: s }
+    }
+    case 'take_loan': {
+      if (s.phase !== 'AWAIT_ACTION') return err(state, 'Aksi bebas hanya setelah petak diselesaikan.')
+      if (p.loans.length >= MAX_LOANS) return err(state, 'Pinjol maksimal 2 aktif.')
+      const pool = deck('pinjol')
+      const card = pool[intent.deckIndex % pool.length]
+      const principal = (card.effects ?? []).find((e) => e.kind === 'debt')?.value ?? 0
+      addDebt(s, p, principal, PINJOL_RATES[card.id] ?? 0.15)
+      return { ok: true, state: s }
+    }
+    case 'repay_loan': {
+      if (s.phase !== 'AWAIT_ACTION') return err(state, 'Aksi bebas hanya setelah petak diselesaikan.')
+      const amount = Math.max(0, intent.amount)
+      if (amount <= 0) return err(state, 'Jumlah pelunasan tidak valid.')
+      if (p.money < amount) return err(state, 'Uang tidak cukup untuk melunasi.')
+      p.money -= amount
+      let left = amount
+      for (const l of p.loans) {
+        if (left <= 0) break
+        const take = Math.min(l.principal, left)
+        l.principal -= take
+        left -= take
+      }
+      p.loans = p.loans.filter((l) => l.principal > 0)
+      log(s, p.id, `${p.name} melunasi pinjol Rp${amount.toLocaleString('id-ID')}.`)
+      return { ok: true, state: s }
+    }
+    case 'sell_asset': {
+      if (s.phase !== 'AWAIT_ACTION') return err(state, 'Aksi bebas hanya setelah petak diselesaikan.')
+      const def = ASSET_BY_ID[intent.asset]
+      if (!def) return err(state, 'Aset tidak dikenal.')
+      const idx = p.assets.indexOf(intent.asset)
+      if (idx < 0) return err(state, 'Aset tidak dimiliki.')
+      p.assets.splice(idx, 1)
+      const cash = Math.floor(ASSET_PRICES[intent.asset] / 2)
+      const inst = p.installments.find((x) => x.asset === intent.asset)
+      if (inst) {
+        p.installments = p.installments.filter((x) => x !== inst)
+        const net = cash - inst.remaining
+        if (net > 0) p.money += net
+        log(s, p.id, `${p.name} menjual ${def.name} Rp${cash.toLocaleString('id-ID')} — dipakai melunasi sisa kredit Rp${inst.remaining.toLocaleString('id-ID')}.`)
+      } else {
+        p.money += cash
+        log(s, p.id, `${p.name} menjual ${def.name} Rp${cash.toLocaleString('id-ID')}.`)
+      }
+      return { ok: true, state: s }
+    }
+    case 'buy_asset': {
+      if (s.phase !== 'AWAIT_ACTION') return err(state, 'Aksi bebas hanya setelah petak diselesaikan.')
+      const def = ASSET_BY_ID[intent.asset]
+      if (!def) return err(state, 'Aset tidak dikenal.')
+      if (p.assets.includes(intent.asset)) return err(state, 'Aset sudah dimiliki.')
+      if (intent.credit) {
+        const plan = creditPlan(def)
+        if (p.money < plan.dp) return err(state, `Uang muka ${def.name} Rp${plan.dp.toLocaleString('id-ID')} belum cukup.`)
+        takeCredit(s, p, intent.asset)
+        return { ok: true, state: s }
+      }
+      const price = ASSET_PRICES[intent.asset]
+      if (p.money < price) return err(state, 'Uang tidak cukup membeli aset.')
+      p.money -= price
+      p.assets.push(intent.asset)
+      log(s, p.id, `${p.name} membeli ${def.name} Rp${price.toLocaleString('id-ID')}.`)
+      return { ok: true, state: s }
+    }
+    case 'set_lifestyle': {
+      if (s.phase !== 'AWAIT_ACTION') return err(state, 'Ganti gaya hidup hanya saat giliranmu, setelah petak selesai.')
+      const next = lifestyleById(intent.lifestyle)
+      if (next.id !== intent.lifestyle) return err(state, 'Gaya hidup tidak dikenal.')
+      if (p.lifestyle !== next.id) {
+        p.lifestyle = next.id
+        log(s, p.id, `${p.name} ganti gaya hidup ke ${next.name} — Rp${next.cost.toLocaleString('id-ID')}/bulan, hati ${next.heart >= 0 ? '+' : ''}${next.heart} tiap gajian.`)
+      }
+      return { ok: true, state: s }
+    }
+    case 'end_turn': {
+      if (s.phase !== 'AWAIT_ACTION' && s.phase !== 'AWAIT_ROLL') {
+        return err(state, 'Selesaikan kartu dulu.')
+      }
+      nextTurn(s)
+      return { ok: true, state: s }
+    }
+    default:
+      return err(state, 'Aksi tidak dikenal.')
+  }
+}
+
+export function ranking(s: GameState) {
+  return s.players
+    .map((p) => ({
+      id: p.id,
+      name: p.name,
+      job: p.jobId,
+      score: score(p),
+      heart: p.heart,
+      debt: totalDebt(p),
+      credit: totalCredit(p),
+      money: p.money
+    }))
+    .sort((a, b) => b.score - a.score)
+}
+
+export function titles(s: GameState) {
+  const r = ranking(s)
+  const mostDebt = [...r].sort((a, b) => b.debt - a.debt)[0]
+  const poorest = [...r].sort((a, b) => a.money - b.money)[0]
+  const calmest = [...r].sort((a, b) => b.heart - a.heart)[0]
+  return {
+    sultan: r[0].name,
+    tenang: calmest.name,
+    pinjol: mostDebt.debt > 0 ? mostDebt.name : null,
+    korban: poorest.name
+  }
+}

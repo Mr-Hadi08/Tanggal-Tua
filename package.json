@@ -1,0 +1,17 @@
+{
+  "name": "tanggal-tua",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Tanggal Tua — party game digital tentang gajian yang selalu cepat pergi.",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node server/server.mjs",
+    "serve": "node tools/serve.mjs",
+    "build": "node tools/build.mjs",
+    "test": "node --test engine/test/engine.test.ts engine/test/turn.test.ts engine/test/assets.test.ts engine/test/credit.test.ts engine/test/kebijakan.test.ts",
+    "sim": "node engine/src/sim.ts 400 2 normal 4"
+  }
+}

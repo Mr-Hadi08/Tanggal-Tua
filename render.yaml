@@ -1,0 +1,18 @@
+# Render Blueprint — satu layanan web (gratis) yang menyajikan situs statis
+# sekaligus server room online (Node + SSE) dari server/server.mjs.
+# Dipakai: Render Dashboard → New → Blueprint → pilih repo → Apply.
+services:
+  - type: web
+    name: tanggal-tua
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    buildCommand: node tools/build.mjs
+    startCommand: node server/server.mjs
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: HOST
+        value: 0.0.0.0

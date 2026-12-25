@@ -1,0 +1,16 @@
+[0.21s] server: Tanggal Tua — online server http://127.0.0.1:8091
+[0.33s] server siap di http://127.0.0.1:8091 (MAX_SEATS=8)
+[0.35s] room BF55ER dibuat oleh Hadi (seat 0, host)
+[0.35s] seat 1 Klas gabung
+[0.35s] seat 2 Rex gabung
+[0.36s] seat 3 Roro gabung
+[0.36s] seat 4 Sinta gabung
+[0.36s] seat 5 Bimo gabung
+[0.36s] pengaturan: 3 bulan, brutal mati
+[0.37s] 6 kursi mulai bermain
+[0.38s] seat 0 Hadi (normal) tersambung ke stream
+[0.38s] seat 1 Klas (normal) tersambung ke stream
+[0.38s] seat 2 Rex (sultan) tersambung ke stream
+[0.38s] seat 3 Roro (normal) tersambung ke stream
+[0.38s] seat 4 Sinta (pemula) tersambung ke stream
+[0.38s] seat 5 Bimo (normal) tersambung ke stream
