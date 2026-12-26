@@ -134,7 +134,7 @@ async function api(req, res, url) {
       updatedAt: Date.now(),
       hostSeat: 0,
       phase: 'lobby',
-      settings: { maxMonths: 2, brutal: false },
+      settings: { maxMonths: 3, brutal: false },
       seats: [{ seat: 0, name, token: newToken(), connected: false, streams: new Set() }],
       game: null,
       version: 1

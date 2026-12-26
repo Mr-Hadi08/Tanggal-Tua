@@ -11,7 +11,7 @@
     "start": "node server/server.mjs",
     "serve": "node tools/serve.mjs",
     "build": "node tools/build.mjs",
-    "test": "node --test engine/test/engine.test.ts engine/test/turn.test.ts engine/test/assets.test.ts engine/test/credit.test.ts engine/test/kebijakan.test.ts",
+    "test": "node --test engine/test/engine.test.ts engine/test/turn.test.ts engine/test/assets.test.ts engine/test/credit.test.ts engine/test/kebijakan.test.ts engine/test/skor.test.ts",
     "sim": "node engine/src/sim.ts 400 2 normal 4"
   }
 }

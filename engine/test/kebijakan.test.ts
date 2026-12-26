@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
 import {
-  setup, applyIntent, nextPolicy, policyForLap, policyImpact, applicableEffects, policyById, score
+  setup, applyIntent, nextPolicy, policyForLap, policyImpact, applicableEffects, policyById, score, HEART_VALUE
 } from '../src/engine.ts'
 import { DECKS } from '../src/cards.ts'
 import { playGame } from '../src/bot.ts'
@@ -225,7 +225,7 @@ test('skor ikut terdampak kebijakan (bansos menaikkan, BBM menurunkan)', () => {
   const bbm = firstPayday('keb_bbm_naik')
   const bansos = firstPayday('keb_bansos_cair')
   assert.equal(score(bbm.np), score(base.np) - 200_000)
-  assert.equal(score(bansos.np), score(base.np) + 300_000 + 500_000)
+  assert.equal(score(bansos.np), score(base.np) + 300_000 + HEART_VALUE)
 })
 
 test('determinisme: seed sama → kebijakan dan log identik', () => {

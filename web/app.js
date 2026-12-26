@@ -47,7 +47,7 @@ let S = {
   screen: 'home',       // home | setup | game | result
   players: [],          // {id,name,jobId}
   seed: 0,
-  maxMonths: 2,
+  maxMonths: 3,
   brutal: false,
   game: null,           // GameState
   seenLog: 0,           // berapa baris log yang sudah ditampilkan
@@ -57,7 +57,7 @@ let S = {
   net: null,            // { code, seat, token, name, es }
   joinCode: '',
   joinName: '',
-  solo: { name: '', bots: 2, level: 'normal', months: 2, brutal: false },
+  solo: { name: '', bots: 2, level: 'normal', months: 3, brutal: false },
   bots: null            // { p1: 'normal', ... } saat main Solo vs AI
 }
 
@@ -342,7 +342,7 @@ function renderResult() {
       <div class="no">${i + 1}</div>
       <div>
         <div class="nm">${esc(p.name)}</div>
-        <small>${esc(jobById(p.job).name)} · hati ${p.heart} · hutang ${rp(p.debt)}${p.credit ? ' · cicilan ' + rp(p.credit) : ''}</small>
+        <small>${esc(jobById(p.job).name)} · hati ${p.heart} · bersih ${rp(p.net)} · hutang ${rp(p.debt)}${p.credit ? ' · cicilan ' + rp(p.credit) : ''}</small>
       </div>
       <div class="sc">${rp(p.score)}</div>
     </div>`).join('')
@@ -364,6 +364,7 @@ function renderResult() {
     </div>
     <div class="stack-lg">
       <div class="podium">${rows}</div>
+      <small style="text-align:center">Skor = kekayaan bersih (kas + aset − sisa cicilan − hutang) + hati × Rp200.000 − gagal bayar × Rp1.000.000.</small>
       <div>
         <b style="font-size:.9rem">Gelar</b>
         <div class="titles" style="margin-top:6px">${chips}</div>
@@ -611,7 +612,7 @@ function showLifestyle() {
   openModal(`
     <span class="kind">Gaya hidup</span>
     <h2>Mau hidup seperti apa?</h2>
-    <p><small>Ini satu-satunya potongan rutin tiap gajian. Hemat hemat uang tapi hati terkuras; Sultan hati senang tapi uang tipis.</small></p>
+    <p><small>Ini satu-satunya potongan rutin tiap gajian. Hemat menabung tanpa mengorbankan hati; Sultan uangnya minus tapi hati paling senang.</small></p>
     <div style="margin-top:12px">${rows}</div>
     <button class="btn btn-ghost btn-block" data-act="closesheet">Nanti saja</button>
   `)
@@ -666,11 +667,11 @@ function showRules() {
         <li><b>Barang</b> berharga pasar (HP Rp3,5 jt, motor Rp18 jt, rumah Rp350 jt). Beli tunai kalau ada uang; kalau tidak, <b>kredit</b>: DP 10% sekarang, sisanya dicicil tiap gajian. Jual dapat 50% harga (dipakai melunasi sisa kredit).</li>
         <li><b>Arisan</b>: pool terkumpul, 2 dari 6 kartu membuat satu pemain membawa pulang semuanya.</li>
         <li><b>Kebijakan pemerintah</b>: tiap gajian pemerintah mengeluarkan satu kebijakan — BBM naik, subsidi BBM dicabut, tarif listrik naik, LPG 3 kg langka, pajak kendaraan naik, bansos cair, BBM turun. Berlaku untuk <b>semua pemain</b> saat masing-masing gajian, bukan hanya yang mendarat di satu petak. Sebagian hanya kena pemilik kendaraan (motor / motor anak). Lihat di strip atas papan sebelum gajian dan di slip gajian.</li>
-        <li>Selesai setelah setiap pemain melewati gajian sebanyak <b>lama permainan</b> (Cepat 1× · Normal 2× · Panjang 3×). Skor = uang + aset − hutang − cicilan + hati×500rb − gagal×1 juta.</li>
+        <li>Selesai setelah setiap pemain melewati gajian sebanyak <b>lama permainan</b> (Cepat 1× · Normal 2× · Panjang 3× · <b>default 3×</b>). <b>Skor = kekayaan bersih</b> (kas + aset − sisa cicilan − hutang) <b>+ hati × Rp200.000</b> − gagal bayar × Rp1.000.000. Aset kredit dihitung seharga pasar dikurangi sisa cicilannya, jadi bunga kredit benar-benar memotong skor.</li>
       </ul>
       <h3>Tips</h3>
       <ul>
-        <li>Gaya hidup Hemat bikin saldo turun pelan-pelan; Sultan enak di hati tapi uangnya habis sebelum akhir bulan.</li>
+        <li><b>Hemat</b> sisa Rp600rb tiap gajian tanpa mengorbankan hati · <b>Wajar</b> sisa Rp100rb, hati +1 · <b>Sultan</b> minus Rp600rb, hati +2. Berhemat bukan strategi kalah.</li>
         <li>Jangan biarkan saldo di bawah Rp500.000 saat gajian — hati ikut turun.</li>
         <li>Ganti gaya hidup kapan saja saat giliranmu (tombol Gaya hidup); hitung dulu sisanya di strip atas papan.</li>
         <li>Hati lebih mahal daripada uang di akhir bulan.</li>
@@ -717,7 +718,7 @@ document.addEventListener('click', (e) => {
     stopBots(); S.bots = null
     S.players = [{ id: 'p0', name: 'Pemain 1' }, { id: 'p1', name: 'Pemain 2' }]
     S.seed = Math.floor(Math.random() * 2 ** 31)
-    S.maxMonths = 2
+    S.maxMonths = 3
     S.brutal = false
     S.screen = 'setup'
     return render()
@@ -1266,7 +1267,7 @@ function startSolo() {
   const name = (document.getElementById('sname')?.value || '').trim() || 'Kamu'
   const n = Math.min(4, Math.max(1, Number(document.getElementById('sbots')?.value || 2)))
   const level = document.getElementById('slevel')?.value || 'normal'
-  const months = Number(document.getElementById('smon')?.value || 2)
+  const months = Number(document.getElementById('smon')?.value || 3)
   const brutal = !!document.getElementById('sbrutal')?.checked
   S.solo = { name, bots: n, level, months, brutal }
   try { localStorage.setItem('tt.name', name) } catch { /* privat */ }

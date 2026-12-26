@@ -30,6 +30,10 @@ export const HEART_MAX = 10
 export const MAX_LOANS = 2
 export const HEAVY_HIT = 1_000_000
 export const BRUTAL_STEP = 200_000
+/** Bobot hati di skor akhir: Rp200 rb per poin (tuning sim 26 Des 2026). */
+export const HEART_VALUE = 200_000
+/** Denda satu kali gagal bayar. */
+export const FAIL_PENALTY = 1_000_000
 
 export { ASSET_PRICES, ASSET_BY_ID, ASSETS } from './assets.ts'
 export { LIFESTYLES, lifestyleById } from './lifestyle.ts'
@@ -78,7 +82,7 @@ export function setup(opts: SetupOptions): GameState {
     }
   })
   // Satu kartu kebijakan pemerintah per gajian, diundi sekali di awal.
-  const maxMonths = opts.maxMonths ?? 2
+  const maxMonths = opts.maxMonths ?? 3
   const policies = shuffle(r, deck('kebijakan').map((c) => c.id)).slice(0, Math.min(maxMonths, deck('kebijakan').length))
   const s: GameState = {
     seed: opts.seed,
@@ -131,8 +135,27 @@ export function totalCredit(p: PlayerState): number {
   return (p.installments ?? []).reduce((a, i) => a + i.remaining, 0)
 }
 
+/**
+ * Ekuitas aset: harga pasar dikurangi sisa cicilan barang itu sendiri.
+ * Aset tunai = harga penuh; aset kredit = DP dikurangi bunga yang belum dibayar,
+ * jadi bunga kredit benar-benar mengurangi skor.
+ */
+export function assetEquity(p: PlayerState): number {
+  return p.assets.reduce((a, id) => {
+    const inst = (p.installments ?? []).find((x) => x.asset === id)
+    return a + (ASSET_PRICES[id] ?? 0) - (inst ? inst.remaining : 0)
+  }, 0)
+}
+
+/** Kekayaan bersih: kas + ekuitas aset − hutang pinjol. */
+export function netWorth(p: PlayerState): number {
+  return p.money + assetEquity(p) - totalDebt(p)
+}
+
+// Skor akhir = kekayaan bersih + hati berbobot − denda gagal bayar.
+// Keputusan pemilik 26 Des 2026: peringkat dari kekayaan bersih, bukan kas mentah.
 export function score(p: PlayerState): number {
-  return p.money + assetValue(p) - totalDebt(p) - totalCredit(p) + p.heart * 500_000 - p.fails * 1_000_000
+  return netWorth(p) + p.heart * HEART_VALUE - p.fails * FAIL_PENALTY
 }
 
 export function monthOf(s: GameState, p: PlayerState = currentPlayer(s)): number {
@@ -609,6 +632,7 @@ export function ranking(s: GameState) {
       name: p.name,
       job: p.jobId,
       score: score(p),
+      net: netWorth(p),
       heart: p.heart,
       debt: totalDebt(p),
       credit: totalCredit(p),

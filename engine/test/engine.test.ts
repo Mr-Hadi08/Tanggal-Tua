@@ -192,9 +192,10 @@ test('gaya hidup: pilihan pemain menentukan potongan tiap gajian', () => {
   assert.equal(monthlyBill(1, false, 'hemat').total, 5_900_000)
   assert.equal(monthlyBill(1, false, 'wajar').total, 6_400_000)
   assert.equal(monthlyBill(1, false, 'sultan').total, 7_100_000)
-  assert.equal(lifestyleById('hemat').heart, -1)
-  assert.equal(lifestyleById('wajar').heart, 0)
-  assert.equal(lifestyleById('sultan').heart, 1)
+  // Keputusan pemilik 26 Des 2026: Hemat tidak lagi menghukum hati.
+  assert.equal(lifestyleById('hemat').heart, 0)
+  assert.equal(lifestyleById('wajar').heart, 1)
+  assert.equal(lifestyleById('sultan').heart, 2)
   // Mode brutal: inflasi bertambah Rp200.000 tiap bulan
   assert.equal(monthlyBill(2, true, 'wajar').total, 6_600_000)
 })
