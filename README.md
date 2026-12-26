@@ -34,7 +34,7 @@ PRD.md                 dokumen produk hidup (v1.0)
 docs/test-report.txt   hasil test terakhir (47 lulus)
 docs/sim-report.md     hasil simulasi keseimbangan terakhir (400 game)
 engine/                sumber logika permainan (TypeScript)
-  src/                 types, rng, jobs, lifestyle, cards, assets, board, engine, bot, sim
+  src/                 types, rng, jobs, cards, assets, board, engine, bot, sim
   test/                engine.test.ts, turn.test.ts, assets.test.ts, credit.test.ts, kebijakan.test.ts  (node:test)
 tools/build.mjs        strip tipe TS → web/engine/*.js (API bawaan Node)
 tools/serve.mjs        server statis lokal (127.0.0.1:5173)
@@ -66,7 +66,7 @@ node tools\build.mjs
 - **Kartu Kebijakan pemerintah:** satu kartu diundi per gajian dan kena **semua pemain** saat masing-masing gajian — BBM naik, subsidi BBM dicabut, tarif listrik naik 15%, LPG 3 kg langka, pajak kendaraan naik, bansos cair, BBM turun. Sebagian efek hanya untuk pemilik motor/motor anak. Terlihat di strip ekonomi (sebelum gajian) dan di slip gajian.
 - Katalog 9 aset dengan **harga pasar** (sepeda 1,5 jt · HP anak 2 jt · HP/TV/kulkas 3,5 jt · motor bekas anak 8 jt · laptop 9 jt · motor 18 jt · rumah 350 jt). Beli **tunai** atau **kredit** (DP 10%, dicicil tiap gajian, bunga flat 0,3–2%/bln). Jual 50% harga; hasilnya melunasi sisa kredit dulu. Kartu ber-`requires` hanya muncul kalau barangnya dimiliki; 5 kartu dilema memberi barang lewat kredit.
 - Pinjol maksimal 2 aktif, bunga 8–15%/bulan, gagal bayar (aset dijual otomatis dari yang termurah).
-- Ekonomi berbasis **pilihan**: satu-satunya potongan rutin tiap gajian adalah **gaya hidup** (Hemat 5,9 jt · Wajar 6,4 jt · Sultan 7,1 jt; hati −1/0/+1), ditambah bunga pinjol dan cicilan barang kalau ada. Tidak ada tagihan wajib otomatis.
+- Ekonomi berbasis **pilihan**: potongan rutin tiap gajian adalah biaya hidup tetap Rp6,4 jt (sama untuk semua), ditambah bunga pinjol dan cicilan barang kalau ada. Tidak ada tagihan wajib otomatis.
 - Pass-and-play 2–5 pemain: setup nama & jumlah, lama permainan 1–6 bulan, Brutal, kartu dilema, slip gajian, dompet, pinjol, aset (tunai/kredit dengan denda telat), emote, layar hasil + judul lucu. Biaya hidup satu angka tetap Rp6,4 jt untuk semua pemain — pilihan Hemat/Wajar/Sultan dihapus 26 Des 2026.
 - Simpan otomatis di perangkat (localStorage) — "Lanjutkan permainan" di beranda.
 - **Online room (M3):** kode undangan 6 huruf, lobby dengan pengaturan host (bulan, Brutal), realtime lewat SSE, token kursi, seed/rng tidak pernah dikirim ke klien.
@@ -74,7 +74,7 @@ node tools\build.mjs
 - **Lapisan UI/UX (M5, `web/ui.js` + `web/ui.css`):**
   - Onboarding 30 detik (3 langkah) di permainan pertama, sekali per perangkat.
   - Strip ekonomi di atas papan: gaji − potongan = sisa per gajian, plus peringatan defisit.
-  - Kartu berwarna dengan ikon kategori dan nominal besar; slip gajian berbentuk persamaan (gaji, gaya hidup, bunga, cicilan, sisa).
+  - Kartu berwarna dengan ikon kategori dan nominal besar; slip gajian berbentuk persamaan (gaji, biaya hidup, bunga, cicilan, sisa).
   - Papan ramah HP: label pendek (Dilema, Tagihan, Kejadian…), turun baris di titik wajar, ikon tidak menimpa angka; legenda ikon.
   - Efek suara WebAudio tanpa berkas (dadu, koin, baik/buruk, menang), tombol 🔊/🔇, animasi ringan yang menghormati pengaturan kurangi gerakan.
   - Kartu bagikan hasil 9:16 (1080×1920 PNG) dari layar hasil: juara, peringkat, pita ringkasan (gagal bayar, barang dimiliki, hutang), gelar.

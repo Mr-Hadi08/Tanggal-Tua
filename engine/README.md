@@ -18,10 +18,9 @@ Argumen `sim.ts`: `jumlahGame` `maxMonths` `level(pemula|normal|sultan)` `kursi(
 
 | File | Isi |
 |---|---|
-| `src/types.ts` | semua tipe (GameState, Intent, Card, Job, Lifestyle, Installment…) |
+| `src/types.ts` | semua tipe (GameState, Intent, Card, Job, Installment…) |
 | `src/rng.ts` | mulberry32 deterministik, state RNG disimpan di GameState |
 | `src/jobs.ts` | 5 pekerjaan — hanya penanda peran; gaji & modal seragam |
-| `src/lifestyle.ts` | gaya hidup: Hemat / Wajar / Sultan (biaya + efek hati) |
 | `src/assets.ts` | katalog 9 aset harga pasar + `creditPlan()` (DP, cicilan, tenor) |
 | `src/cards.ts` | 94 kartu: tagihan 22, musibah 22, rezeki 17, dilema 22, arisan 6, pinjol 5 |
 | `src/board.ts` | papan 28 petak kalender + `tileAt`, `tileDate`, `countTiles` |
@@ -44,7 +43,7 @@ let r = applyIntent(s, p.id, { type: 'roll' })
 if (r.ok) s = r.state
 // AWAIT_CARD → { type: 'choose_option', optionIndex: 0 }
 // AWAIT_ACTION → take_loan / repay_loan / buy_asset {credit?} / sell_asset /
-//                set_lifestyle {lifestyle: 'hemat'|'wajar'|'sultan'} / end_turn
+//                end_turn
 ```
 
 `applyIntent` **tidak pernah memodifikasi state lama**: mengembalikan state baru (clone) atau `{ ok:false, error }` tanpa perubahan.
@@ -61,16 +60,16 @@ payday bulan terakhir (semua pemain) -> GAME_END
 
 Dadu kembar memberi satu lemparan tambahan (`doublesUsed` per pemain per giliran).
 
-## Aturan angka (satu sumber: `engine.ts`, `lifestyle.ts`, `assets.ts`)
+## Aturan angka (satu sumber: `engine.ts`, `assets.ts`)
 
 - **Titik awal seragam**: gaji Rp6.500.000, uang awal Rp2.000.000, hati 5, tanpa aset/pinjol/cicilan.
-- **Gaya hidup** (satu-satunya potongan rutin, dipilih pemain): Hemat 5,9 jt (hati −1) · Wajar 6,4 jt (0) · Sultan 7,1 jt (+1). Brutal: +Rp200 rb tiap gajian.
+- **Biaya hidup tetap** (potongan rutin, sama untuk semua pemain): Rp6,4 jt tiap gajian. Brutal: +Rp200 rb tiap gajian.
 - `ASSET_PRICES` (harga pasar): sepeda 1,5 jt · HP anak 2 jt · HP/TV/kulkas 3,5 jt · motor bekas anak 8 jt · laptop 9 jt · motor 18 jt · rumah 350 jt. Jual 50% harga; kalau masih dicicil, hasilnya melunasi sisa kredit dulu.
 - `MAX_LOANS` 2 · `MIN_PRINCIPAL_PAY` 200.000 · bunga pinjol 8–15%/bulan
 - `ARISAN_SETOR` 300.000 · `ARISAN_TARGET` 900.000 · pool diundi via kartu arisan (2 dari 6 menang)
 - `LATE_FEE` 150.000 · denda cicilan yang tidak tertutup, ditagih di gajian berikutnya
 - Kredit: DP 20% (rumah 10%), tenor 12–60 bulan, bunga 1,2–2%/bulan (`assets.ts`)
-- Biaya hidup tetap Rp6,4 jt (Wajar) untuk semua pemain; `set_lifestyle` masih ada di engine tetapi tidak lagi dipakai UI/bot
+- `lifestyle.ts` dan intent `set_lifestyle` sudah DIHAPUS 26 Des 2026 — tinggal konstanta `LIVING_COST` di `engine.ts`.
 - `HEART_MAX` 10 · gagal bayar: hati −2, penalti skor Rp1 jt, saldo minus
 - `score()` = uang + aset − sisa pinjol − sisa cicilan + hati×500 rb − gagal×1 jt
 
@@ -83,7 +82,7 @@ Win rate: ASN 28,4% · Guru 25,6% · Ojol 24,4% · Karyawan 23,8% · Pedagang 22
 
 - **Setiap pemain punya kalender sendiri** (`laps`), jadi permainan berakhir saat SEMUA pemain menyelesaikan `maxMonths` lap.
 - **Musibah berat** (`heavyMusibah`) tidak memanggil `payMoney` — ini sengaja, untuk mencegah rekursi gagal-bayar ↔ hati-habis yang sempat membuat stack overflow.
-- **Tidak ada tagihan wajib otomatis** (koreksi pemilik 23 Des 2026): pengeluaran hanya dari pilihan pemain (gaya hidup, kredit, pinjol) dan kartu di papan.
+- **Tidak ada tagihan wajib otomatis** (koreksi pemilik 23 Des 2026): pengeluaran hanya dari pilihan pemain (kredit, pinjol) dan kartu di papan.
 - **Kartu ber-`requires`** hanya ikut diundi kalau asetnya dimiliki (`cardPool`).
 - **Teks kartu** ditulis orisinal; menambah kartu cukup di `cards.ts`, tidak perlu menyentuh engine.
 - Bot `pemula` selalu memilih opsi pertama dan tidak beraksi bebas — dipakai sebagai pembanding.

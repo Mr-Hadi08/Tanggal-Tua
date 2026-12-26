@@ -5,7 +5,6 @@
 
 import { deck } from './engine/cards.js'
 import { monthlyBill, totalDebt, nextPolicy, policyImpact } from './engine/engine.js'
-import { lifestyleById } from './engine/lifestyle.js'
 import { jobById } from './engine/jobs.js'
 import { ASSET_BY_ID } from './engine/assets.js'
 
@@ -98,8 +97,7 @@ export function policyText(card, p) {
 export function ecoStrip(g, p) {
   const job = jobById(p.jobId)
   const month = Math.min(g.maxMonths, p.laps + 1)
-  const bill = monthlyBill(month, g.brutal, p.lifestyle)
-  const life = lifestyleById(p.lifestyle)
+  const bill = monthlyBill(month, g.brutal)
   const debt = totalDebt(p)
   const bunga = p.loans.reduce((a, l) => a + Math.round((l.principal * l.rate) / 1000) * 1000, 0)
   const pokok = debt > 0 ? Math.min(200_000, debt) : 0
@@ -117,7 +115,7 @@ export function ecoStrip(g, p) {
       <div class="cell minus"><b>−${rpShort(potong)}</b><span>Potongan</span></div>
       <div class="cell ${minus ? 'minus' : 'plus'}"><b>${rpShort(sisa)}</b><span>Sisa/gajian</span></div>
       <div class="note">
-        ${esc(life.name)} ${rpShort(bill.total)}${bill.inflation ? ' (inflasi ' + rpShort(bill.inflation) + ')' : ''}
+        Biaya hidup ${rpShort(bill.total)}${bill.inflation ? ' (inflasi ' + rpShort(bill.inflation) + ')' : ''}
         ${bunga ? ' · bunga pinjol ' + rpShort(bunga) : ''}
         ${cicil ? ' · cicilan ' + rpShort(cicil) : ''}
         ${pol ? ' · kebijakan ' + (polMoney < 0 ? '−' + rpShort(-polMoney) : polMoney > 0 ? '+' + rpShort(polMoney) : 'tidak kena') : ''}
@@ -170,8 +168,7 @@ export function payEquation(d) {
     return m ? Number(String(m[1]).replace(/[^\d]/g, '')) : 0
   }
   const gaji = num(/gajian Rp([\d.]+)/)
-  const gaya = num(/Gaya hidup [^R]*Rp([\d.]+)/)
-  const gayaNama = (all.match(/Gaya hidup\s+([A-Za-z]+)\s+Rp/) || [])[1] || ''
+  const gaya = num(/Biaya hidup Rp([\d.]+)/)
   const bunga = num(/Bunga pinjol Rp([\d.]+)/)
   let cicil = 0
   for (const l of d.lines) {
@@ -198,12 +195,12 @@ export function payEquation(d) {
   return `
     <div class="eq">
       ${row('Gaji masuk', '+' + rp(gaji), 'plus')}
-      ${row('Gaya hidup' + (gayaNama ? ' ' + gayaNama : ''), '−' + rp(gaya), 'minus')}
+      ${row('Biaya hidup', '−' + rp(gaya), 'minus')}
       ${bunga ? row('Bunga pinjol', '−' + rp(bunga), 'minus') : ''}
       ${cicil ? row('Cicilan barang', '−' + rp(cicil), 'minus') : ''}
       ${polTitle ? `<div class="eqrow pol"><span>🏛️ ${esc(polTitle)}</span><b>${polMoney === 0 && polHeart === 0 ? 'tidak kena' : (polMoney < 0 ? '−' : polMoney > 0 ? '+' : '') + (polMoney ? rp(Math.abs(polMoney)) : '') + (polHeart ? (polMoney ? ' · ' : '') + (polHeart > 0 ? '+' : '−') + Math.abs(polHeart) + ' ♥' : '')}</b></div>` : ''}
       <div class="eqrow total ${sisa < 0 ? 'minus' : 'plus'}"><span>Sisa bulan ini</span><b>${sisa < 0 ? '−' : '+'}${rp(Math.abs(sisa))}</b></div>
-      <div class="eqnote">💡 "Gaya hidup" itu biaya hidup tetap (${gayaNama || 'Wajar'}) yang sama untuk semua pemain — tidak bisa diatur. Gaji Rp6,5 jt, jadi sisanya tipis; yang membedakan pemain adalah pinjol, kredit, dan kartu.</div>
+      <div class="eqnote">💡 Biaya hidup Rp6,4 jt itu tetap dan sama untuk semua pemain. Gaji Rp6,5 jt, jadi sisanya tipis; yang membedakan pemain adalah pinjol, kredit, dan kartu.</div>
       ${polTitle ? '<div class="eqnote">🏛️ Kebijakan pemerintah — berlaku untuk semua pemain.</div>' : ''}
     </div>`
 }

@@ -28,7 +28,7 @@ function step(s: GameState): GameState {
 const fakePlayer = (over: Partial<PlayerState> = {}): PlayerState => ({
   id: 'x', name: 'X', jobId: 'guru', money: 2_000_000, heart: 5, fails: 0,
   position: 0, laps: 0, assets: [], loans: [], installments: [],
-  lifestyle: 'wajar', arisanPaid: 0, doublesUsed: 0, ...over
+  arisanPaid: 0, doublesUsed: 0, ...over
 })
 
 // Jalankan pemain pertama sampai gajian pertamanya (posisi 27, lempar dadu → pasti
@@ -38,7 +38,6 @@ function firstPayday(policy: string | null, assets: AssetId[] = []) {
   st.policies = policy ? [policy, policy] : []
   const cur = st.players[st.current]
   cur.position = 27
-  cur.lifestyle = 'hemat'
   cur.assets = [...assets]
   const r = applyIntent(st, cur.id, { type: 'roll' })
   assert.ok(r.ok, r.error)

@@ -3,13 +3,12 @@
 //
 // Prinsip ekonomi (pemilik, 23 Des 2026): semua pemain mulai dengan modal dan
 // gaji yang sama (seperti Monopoli); tidak ada tagihan/cicilan bawaan di awal.
-// Pengeluaran rutin lahir dari PILIHAN pemain: gaya hidup (lifestyle.ts),
-// kredit aset (assets.ts), pinjol — ditambah kartu tagihan di papan.
+// Pengeluaran rutin lahir dari PILIHAN pemain: kredit aset (assets.ts) dan
+// pinjol — ditambah biaya hidup tetap dan kartu tagihan di papan.
 
 import { makeRng, nextInt, shuffle } from './rng.js'
 import { PINJOL_RATES, deck } from './cards.js'
 import { JOBS, jobById } from './jobs.js'
-import { DEFAULT_LIFESTYLE, lifestyleById } from './lifestyle.js'
 import { BOARD_SIZE, tileAt, tileDate } from './board.js'
 import { ASSET_BY_ID, ASSET_PRICES, ASSETS, assetName, creditPlan } from './assets.js'
 
@@ -27,13 +26,15 @@ export const HEART_MAX = 10
 export const MAX_LOANS = 2
 export const HEAVY_HIT = 1_000_000
 export const BRUTAL_STEP = 200_000
+/** Biaya hidup tetap tiap gajian — sama untuk semua pemain (gaya hidup pilihan
+ * Hemat/Wajar/Sultan dihapus pemilik 26 Des 2026). Angka Wajar: Rp6,4 jt. */
+export const LIVING_COST = 6_400_000
 /** Bobot hati di skor akhir: Rp200 rb per poin (tuning sim 26 Des 2026). */
 export const HEART_VALUE = 200_000
 /** Denda satu kali gagal bayar. */
 export const FAIL_PENALTY = 1_000_000
 
 export { ASSET_PRICES, ASSET_BY_ID, ASSETS } from './assets.js'
-export { LIFESTYLES, lifestyleById } from './lifestyle.js'
 
                                
                                                          
@@ -73,7 +74,6 @@ export function setup(opts              )            {
       assets: [],
       loans: [],
       installments: [],
-      lifestyle: DEFAULT_LIFESTYLE,
       arisanPaid: 0,
       doublesUsed: 0
     }
@@ -312,23 +312,23 @@ function applyPolicy(s           , p             , card      ) {
 // ---------- gajian ----------
 
 // Potongan tiap gajian HANYA dari pilihan pemain:
-// gaya hidup (dipilih), bunga + pokok pinjol, dan cicilan barang kredit.
-export function monthlyBill(month        , brutal         , lifestyleId        ) {
-  const life = lifestyleById(lifestyleId)
+// bunga + pokok pinjol dan cicilan barang kredit — ditambah biaya hidup tetap
+// yang sama untuk semua orang.
+export function monthlyBill(month        , brutal         ) {
   const inflation = brutal ? (month - 1) * BRUTAL_STEP : 0
-  return { lifestyle: life.cost, inflation, total: life.cost + inflation, life }
+  return { living: LIVING_COST, inflation, total: LIVING_COST + inflation }
 }
 
 function payday(s           ) {
   const p = currentPlayer(s)
   const job = jobById(p.jobId)
   const month = monthOf(s, p)
-  const bill = monthlyBill(month, s.brutal, p.lifestyle)
+  const bill = monthlyBill(month, s.brutal)
   p.money += job.gaji
   log(s, p.id, `${p.name} gajian Rp${job.gaji.toLocaleString('id-ID')} (bulan ${month}).`)
 
   payMoney(s, p, -bill.total)
-  log(s, p.id, `Gaya hidup ${bill.life.name} Rp${bill.total.toLocaleString('id-ID')} dibayar${bill.inflation ? ` (termasuk inflasi Rp${bill.inflation.toLocaleString('id-ID')})` : ''}.`)
+  log(s, p.id, `Biaya hidup Rp${bill.total.toLocaleString('id-ID')} dibayar${bill.inflation ? ` (termasuk inflasi Rp${bill.inflation.toLocaleString('id-ID')})` : ''}.`)
 
   // Kebijakan pemerintah bulan ini: kena semua pemain, termasuk yang tidak lempar dadu.
   const pol = policyForLap(s, p.laps)
@@ -378,9 +378,6 @@ function payday(s           ) {
       log(s, p.id, `${assetName(inst.asset)} lunas.`)
     }
   }
-
-  // Hati ikut gaya hidup: hemat menguras, sultan menyenangkan.
-  if (bill.life.heart !== 0) addHeart(s, p, bill.life.heart)
 
   if (p.laps >= s.maxMonths) {
     log(s, p.id, `${p.name} sudah menyelesaikan ${s.maxMonths} bulan.`)
@@ -610,16 +607,6 @@ export function applyIntent(state           , playerId        , intent        ) 
       p.money -= price
       p.assets.push(intent.asset)
       log(s, p.id, `${p.name} membeli ${def.name} Rp${price.toLocaleString('id-ID')}.`)
-      return { ok: true, state: s }
-    }
-    case 'set_lifestyle': {
-      if (s.phase !== 'AWAIT_ACTION') return err(state, 'Ganti gaya hidup hanya saat giliranmu, setelah petak selesai.')
-      const next = lifestyleById(intent.lifestyle)
-      if (next.id !== intent.lifestyle) return err(state, 'Gaya hidup tidak dikenal.')
-      if (p.lifestyle !== next.id) {
-        p.lifestyle = next.id
-        log(s, p.id, `${p.name} ganti gaya hidup ke ${next.name} — Rp${next.cost.toLocaleString('id-ID')}/bulan, hati ${next.heart >= 0 ? '+' : ''}${next.heart} tiap gajian.`)
-      }
       return { ok: true, state: s }
     }
     case 'end_turn': {

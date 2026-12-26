@@ -200,7 +200,7 @@ async function api(req, res, url) {
     if (me.seat !== room.hostSeat) return json(res, 403, { error: 'Hanya host yang bisa mengubah pengaturan.' })
     if (room.phase !== 'lobby') return json(res, 409, { error: 'Permainan sudah berjalan.' })
     const m = Number(body.maxMonths)
-    if ([1, 2, 3].includes(m)) room.settings.maxMonths = m
+    if (Number.isInteger(m) && m >= 1 && m <= 6) room.settings.maxMonths = m
     if (typeof body.brutal === 'boolean') room.settings.brutal = body.brutal
     room.updatedAt = Date.now()
     broadcast(room)

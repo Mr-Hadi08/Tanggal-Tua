@@ -7,7 +7,7 @@
 //   seat/token: kalau sudah punya kursi (mode host), isi ini supaya tidak join lagi
 //
 // Penting: kunci giliran = versi snapshot, bukan (turn, fase), karena beberapa
-// aksi (take_loan, buy_asset, set_lifestyle) tidak mengubah fase.
+// aksi (take_loan, buy_asset) tidak mengubah fase.
 
 import { chooseAction } from '../engine/src/bot.ts'
 

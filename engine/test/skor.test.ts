@@ -10,7 +10,7 @@ function pl(over: Partial<PlayerState> = {}): PlayerState {
   return {
     id: 'a', name: 'A', jobId: 'karyawan', money: 2_000_000, heart: 5, fails: 0,
     position: 0, laps: 0, assets: [], loans: [], installments: [],
-    lifestyle: 'wajar', arisanPaid: 0, doublesUsed: 0, ...over
+    arisanPaid: 0, doublesUsed: 0, ...over
   }
 }
 

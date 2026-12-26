@@ -68,9 +68,6 @@
                   
  
 
-/** Pilihan gaya hidup bulanan pemain — sumber utama pengeluaran rutin. */
-                                                      
-
                        
             
                    
@@ -98,7 +95,6 @@
                    
                
                              
-                        
                                                                          
                    
                     
@@ -151,7 +147,6 @@
                                           
                                           
                                                            
-                                                     
                         
 
                          

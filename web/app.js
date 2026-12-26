@@ -18,7 +18,6 @@ import {
 } from './engine/engine.js'
 import { BOARD, TILE_LABELS, tileDate } from './engine/board.js'
 import { creditPlan } from './engine/assets.js'
-import { lifestyleById } from './engine/lifestyle.js'
 import { JOBS, jobById } from './engine/jobs.js'
 import { deck } from './engine/cards.js'
 import { chooseAction } from './engine/bot.js'
@@ -215,7 +214,7 @@ function renderSetup() {
         </div>
         <label class="row" style="gap:8px;align-items:flex-start">
           <input type="checkbox" data-act="brutal" ${S.brutal ? 'checked' : ''} style="width:auto;min-height:auto;margin-top:4px">
-          <span><b>Mode Brutal</b><br><small>Biaya gaya hidup naik Rp200.000 setiap gajian (inflasi).</small></span>
+          <span><b>Mode Brutal</b><br><small>Biaya hidup naik Rp200.000 setiap gajian (inflasi).</small></span>
         </label>
       </div>
       <button class="btn btn-primary btn-block" data-act="start">Mulai main</button>
@@ -537,8 +536,7 @@ function showWallet() {
   const g = S.game
   const p = meOf(g)
   const job = jobById(p.jobId)
-  const bill = monthlyBill(Math.min(g.maxMonths, p.laps + 1), g.brutal, p.lifestyle)
-  const life = lifestyleById(p.lifestyle)
+  const bill = monthlyBill(Math.min(g.maxMonths, p.laps + 1), g.brutal)
   const loans = p.loans.length
     ? p.loans.map((l) => `<div class="row spread" style="font-size:.88rem"><span>Pinjol ${rp(l.principal)}</span><small>bunga ${Math.round(l.rate * 100)}%/bln</small></div>`).join('')
     : `<small>Tanpa pinjol. Bagus.</small>`
@@ -559,10 +557,10 @@ function showWallet() {
       <div class="row spread"><span>Gagal bayar</span><b>${p.fails}×</b></div>
       <hr style="border:0;border-top:1.5px solid var(--line);width:100%">
       <div><b style="font-size:.86rem">Biaya hidup bulan ini</b>
-        <div class="row spread" style="font-size:.86rem;margin-top:4px"><span>${esc(life.name)}</span><b>−${rp(bill.total)}</b></div>
+        <div class="row spread" style="font-size:.86rem;margin-top:4px"><span>Biaya hidup</span><b>−${rp(bill.total)}</b></div>
         <div class="row spread" style="font-size:.86rem"><span>Gaji</span><b>+${rp(job.gaji)}</b></div>
         <div class="row spread" style="font-size:.86rem"><span>Sisa sebelum kartu</span><b>${rp(job.gaji - bill.total)}</b></div>
-        <small>${esc(life.note)} · sama untuk semua pemain${bill.inflation ? ' · inflasi ' + rp(bill.inflation) : ''}</small>
+        <small>Sama untuk semua pemain${bill.inflation ? ' · inflasi ' + rp(bill.inflation) : ''}</small>
       </div>
       <hr style="border:0;border-top:1.5px solid var(--line);width:100%">
       <div><b style="font-size:.86rem">Pinjol</b><div class="stack" style="gap:4px;margin-top:4px">${loans}</div></div>
@@ -651,7 +649,7 @@ function showRules() {
       <ul>
         <li>Lempar 2 dadu, pion jalan di <b>kalender sebulan</b>. Petak 25 adalah gajian.</li>
         <li><b>Petak</b>: belanja (kartu dilema), tagihan, kejadian (musibah/rezeki), arisan, bank, warung.</li>
-        <li><b>Lewat tanggal 25</b>: gaji masuk, lalu yang dipotong hanya biaya hidup tetap (Rp6,4 jt, sama untuk semua pemain), bunga pinjol, dan cicilan barang. Tidak ada tagihan wajib otomatis, dan tidak ada pilihan gaya hidup yang harus diatur.</li>
+        <li><b>Lewat tanggal 25</b>: gaji masuk, lalu yang dipotong hanya biaya hidup tetap (Rp6,4 jt, sama untuk semua pemain), bunga pinjol, dan cicilan barang. Tidak ada tagihan wajib otomatis dan tidak ada pilihan gaya hidup.</li>
         <li><b>Semua mulai sama</b>: uang awal Rp2 jt, gaji Rp6,5 jt, hati 5, tanpa cicilan. Pengeluaran datang dari pilihanmu sendiri: kredit barang, pinjol, dan kartu di papan.</li>
         <li><b>Uang kurang?</b> Aset dijual otomatis 50%. Masih kurang → gagal bayar: hati −2 dan skor −Rp1 juta.</li>
         <li><b>Hati</b> 0–10. Hati habis → musibah berat, hati kembali ke 2.</li>
@@ -960,7 +958,7 @@ function renderLobby() {
         </div>
         <label class="row" style="gap:8px;align-items:flex-start">
           <input type="checkbox" data-net-act="brutal" ${n.settings.brutal ? 'checked' : ''} ${isHost ? '' : 'disabled'} style="width:auto;min-height:auto;margin-top:4px">
-          <span><b>Mode Brutal</b><br><small>Biaya gaya hidup naik Rp200.000 setiap gajian (inflasi).</small></span>
+          <span><b>Mode Brutal</b><br><small>Biaya hidup naik Rp200.000 setiap gajian (inflasi).</small></span>
         </label>
         ${isHost ? '' : '<small>Hanya host yang bisa mengubah pengaturan.</small>'}
       </div>
@@ -1237,7 +1235,7 @@ function renderSolo() {
         </div>
         <label class="row" style="gap:8px;align-items:flex-start">
           <input id="sbrutal" type="checkbox" ${so.brutal ? 'checked' : ''} style="width:auto;min-height:auto;margin-top:4px">
-          <span><b>Mode Brutal</b><br><small>Biaya gaya hidup naik Rp200.000 setiap gajian (inflasi).</small></span>
+          <span><b>Mode Brutal</b><br><small>Biaya hidup naik Rp200.000 setiap gajian (inflasi).</small></span>
         </label>
       </div>
       <button class="btn btn-primary btn-block" data-act="solo-start">Mulai lawan bot</button>

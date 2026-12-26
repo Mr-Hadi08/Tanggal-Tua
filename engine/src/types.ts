@@ -68,9 +68,6 @@ export interface Job {
   uangAwal: number
 }
 
-/** Pilihan gaya hidup bulanan pemain — sumber utama pengeluaran rutin. */
-export type LifestyleId = 'hemat' | 'wajar' | 'sultan'
-
 export interface Loan {
   id: string
   principal: number
@@ -98,7 +95,6 @@ export interface PlayerState {
   assets: AssetId[]
   loans: Loan[]
   installments: Installment[]
-  lifestyle: LifestyleId
   /** Denda telat cicilan yang menumpuk, dibayar di gajian berikutnya. */
   lateFees?: number
   arisanPaid: number
@@ -151,7 +147,6 @@ export type Intent =
   | { type: 'repay_loan'; amount: number }
   | { type: 'sell_asset'; asset: AssetId }
   | { type: 'buy_asset'; asset: AssetId; credit?: boolean }
-  | { type: 'set_lifestyle'; lifestyle: LifestyleId }
   | { type: 'end_turn' }
 
 export interface Result {

@@ -1,8 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { setup, applyIntent, score, totalDebt, ASSET_PRICES, monthOf, monthlyBill } from '../src/engine.ts'
-import { DEFAULT_LIFESTYLE, LIFESTYLES, lifestyleById } from '../src/lifestyle.ts'
+import { setup, applyIntent, score, totalDebt, ASSET_PRICES, monthOf, monthlyBill, LIVING_COST } from '../src/engine.ts'
 import { BOARD, BOARD_SIZE, countTiles, tileDate } from '../src/board.ts'
 import { DECKS } from '../src/cards.ts'
 import { JOBS } from '../src/jobs.ts'
@@ -184,44 +183,27 @@ test('awal permainan: semua pemain modal & gaji sama, tanpa cicilan', () => {
   assert.equal(first.money, 2_000_000)
 })
 
-test('biaya hidup: satu angka tetap untuk semua pemain (pilihan gaya hidup dihapus)', () => {
-  // Keputusan pemilik 26 Des 2026: tombol Hemat/Wajar/Sultan dihapus; semua
-  // pemain memakai Wajar. Nilai ketiganya tetap ada sebagai data harga.
-  assert.equal(DEFAULT_LIFESTYLE, 'wajar')
-  assert.equal(LIFESTYLES.length, 3)
-  assert.equal(lifestyleById('hemat').cost < lifestyleById('wajar').cost, true)
-  assert.equal(lifestyleById('wajar').cost < lifestyleById('sultan').cost, true)
-  // Gaji Rp6,5 jt: Hemat 5,9 (sisa +0,6) · Wajar 6,4 (+0,1) · Sultan 7,1 (-0,6)
-  assert.equal(monthlyBill(1, false, 'hemat').total, 5_900_000)
-  assert.equal(monthlyBill(1, false, 'wajar').total, 6_400_000)
-  assert.equal(monthlyBill(1, false, 'sultan').total, 7_100_000)
-  // Keputusan pemilik 26 Des 2026: Hemat tidak lagi menghukum hati.
-  assert.equal(lifestyleById('hemat').heart, 0)
-  assert.equal(lifestyleById('wajar').heart, 1)
-  assert.equal(lifestyleById('sultan').heart, 2)
+test('biaya hidup: satu angka tetap untuk semua pemain (pilihan gaya hidup dihapus total)', () => {
+  // Keputusan pemilik 26 Des 2026: tombol Hemat/Wajar/Sultan dihapus, lalu
+  // 26 Des juga sisa datanya dibuang dari engine. Tinggal satu konstanta.
+  assert.equal(LIVING_COST, 6_400_000)
+  assert.equal(monthlyBill(1, false).total, LIVING_COST)
+  assert.equal(monthlyBill(1, false).living, LIVING_COST)
   // Mode brutal: inflasi bertambah Rp200.000 tiap bulan
-  assert.equal(monthlyBill(2, true, 'wajar').total, 6_600_000)
+  assert.equal(monthlyBill(2, true).total, 6_600_000)
+  // Tidak ada pemain yang menyimpan pilihan gaya hidup lagi.
+  for (const p of newGame(5, 3).players) assert.equal('lifestyle' in p, false, 'field lifestyle harus hilang')
 })
 
-test('set_lifestyle: hanya saat AWAIT_ACTION, hanya giliran sendiri', () => {
-  const s = newGame(78, 2)
-  const p = s.players[s.current]
-  assert.equal(applyIntent(s, p.id, { type: 'set_lifestyle', lifestyle: 'hemat' }).ok, false, 'belum boleh saat AWAIT_ROLL')
-
-  let st = s
-  const cur = st.players[st.current]
-  let r = applyIntent(st, cur.id, { type: 'roll' })
-  st = r.state
-  if (st.phase === 'AWAIT_CARD') {
-    r = applyIntent(st, st.players[st.current].id, { type: 'choose_option', optionIndex: 0 })
-    st = r.state
-  }
-  assert.equal(st.phase, 'AWAIT_ACTION')
-  r = applyIntent(st, cur.id, { type: 'set_lifestyle', lifestyle: 'sultan' })
-  assert.ok(r.ok, r.error)
-  assert.equal(r.state.players.find((x) => x.id === cur.id)!.lifestyle, 'sultan')
-  const bad = applyIntent(r.state, cur.id, { type: 'set_lifestyle', lifestyle: 'ngawur' })
-  assert.equal(bad.ok, false)
+test('set_lifestyle sudah tidak ada: intent ditolak engine', () => {
+  let s = newGame(78, 2)
+  const cur = s.players[s.current]
+  let r = applyIntent(s, cur.id, { type: 'roll' })
+  s = r.state
+  if (s.phase === 'AWAIT_CARD') s = applyIntent(s, s.players[s.current].id, { type: 'choose_option', optionIndex: 0 }).state
+  assert.equal(s.phase, 'AWAIT_ACTION')
+  r = applyIntent(s, cur.id, { type: 'set_lifestyle', lifestyle: 'sultan' })
+  assert.equal(r.ok, false, 'gaya hidup sudah bukan intent yang sah')
 })
 
 test('tidak ada tagihan wajib otomatis: gajian hanya memotong biaya hidup, pinjol, cicilan', () => {
@@ -237,11 +219,11 @@ test('tidak ada tagihan wajib otomatis: gajian hanya memotong biaya hidup, pinjo
     else t = applyIntent(t, cur.id, { type: 'end_turn' }).state
     for (const e of t.log.slice(beforeLen)) if (e.text.includes('dibayar')) seen.push(e.text)
   }
-  assert.ok(seen.some((x) => x.includes('Gaya hidup')), 'harus ada log pembayaran gaya hidup')
+  assert.ok(seen.some((x) => x.includes('Biaya hidup')), 'harus ada log pembayaran biaya hidup')
   assert.ok(!seen.some((x) => x.includes('Tagihan wajib')), 'tidak boleh ada tagihan wajib otomatis')
-  assert.ok(seen.every((x) => x.includes('Gaya hidup') || x.includes('Bunga pinjol') || x.includes('Cicilan')), 'potongan rutin hanya dari biaya hidup/pinjol/cicilan')
+  assert.ok(seen.every((x) => x.includes('Biaya hidup') || x.includes('Bunga pinjol') || x.includes('Cicilan')), 'potongan rutin hanya dari biaya hidup/pinjol/cicilan')
   // Saldo tipis tidak lagi memotong hati (aturan saldo < Rp500rb dihapus).
-  for (const q of t.players) assert.equal(q.lifestyle, DEFAULT_LIFESTYLE, 'tidak ada yang bisa memilih gaya hidup lain')
+  for (const q of t.players) assert.equal('lifestyle' in q, false, 'tidak ada pilihan gaya hidup di state')
 })
 
 test('permainan selesai setelah tiap pemain menyelesaikan maxMonths lap', () => {

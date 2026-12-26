@@ -39,8 +39,8 @@ export function bestOption(s           , level          )         {
   return best
 }
 
-// Gaya hidup tidak lagi dipilih (tombolnya dihapus 26 Des 2026):
-// semua pemain memakai biaya hidup tetap yang sama.
+// Biaya hidup kini tetap untuk semua pemain (pilihan gaya hidup dihapus
+// 26 Des 2026): tidak ada keputusan gaya hidup yang diambil bot.
 
 export function chooseAction(s           , level           = 'normal')         {
   const p = s.players[s.current]
