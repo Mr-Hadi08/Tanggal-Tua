@@ -203,7 +203,7 @@ export function payEquation(d) {
       ${cicil ? row('Cicilan barang', '−' + rp(cicil), 'minus') : ''}
       ${polTitle ? `<div class="eqrow pol"><span>🏛️ ${esc(polTitle)}</span><b>${polMoney === 0 && polHeart === 0 ? 'tidak kena' : (polMoney < 0 ? '−' : polMoney > 0 ? '+' : '') + (polMoney ? rp(Math.abs(polMoney)) : '') + (polHeart ? (polMoney ? ' · ' : '') + (polHeart > 0 ? '+' : '−') + Math.abs(polHeart) + ' ♥' : '')}</b></div>` : ''}
       <div class="eqrow total ${sisa < 0 ? 'minus' : 'plus'}"><span>Sisa bulan ini</span><b>${sisa < 0 ? '−' : '+'}${rp(Math.abs(sisa))}</b></div>
-      <div class="eqnote">💡 "Gaya hidup" bukan tagihan mendadak: itu pilihan hidupmu (${gayaNama || 'Wajar'}) yang dipakai sejak gajian pertama. Mau sisa lebih besar? Tekan <b>Gaya hidup</b> → Hemat.</div>
+      <div class="eqnote">💡 "Gaya hidup" itu biaya hidup tetap (${gayaNama || 'Wajar'}) yang sama untuk semua pemain — tidak bisa diatur. Gaji Rp6,5 jt, jadi sisanya tipis; yang membedakan pemain adalah pinjol, kredit, dan kartu.</div>
       ${polTitle ? '<div class="eqnote">🏛️ Kebijakan pemerintah — berlaku untuk semua pemain.</div>' : ''}
     </div>`
 }
@@ -216,8 +216,8 @@ export function onboardHTML() {
     <h2>Uangmu tidak akan cukup. Itu intinya.</h2>
     <div class="ob">
       <div class="obstep"><span class="obno">1</span><div><b>Satu bulan = satu putaran papan.</b><br><small>Lempar 2 dadu. Petak 25 adalah gajian: gaji masuk, potongan keluar, bulan bertambah. Tiap gajian ada <b>kebijakan pemerintah</b> yang kena semua pemain.</small></div></div>
-      <div class="obstep"><span class="obno">2</span><div><b>Potonganmu pilihanmu sendiri.</b><br><small>Hemat ${rpShort(5_900_000)} · Wajar ${rpShort(6_400_000)} · Sultan ${rpShort(7_100_000)}. Gaji cuma ${rpShort(6_500_000)} — Sultan bikin minus tiap gajian, tapi hati senang.</small></div></div>
-      <div class="obstep"><span class="obno">3</span><div><b>Menang bukan yang paling kaya.</b><br><small>Skor = uang + aset − hutang − cicilan + hati×500rb − gagal bayar×1 jt. Hati habis = musibah berat.</small></div></div>
+      <div class="obstep"><span class="obno">2</span><div><b>Biaya hidup Rp6,4 jt, gaji Rp6,5 jt.</b><br><small>Sisa ±Rp100 rb tiap gajian, sama untuk semua pemain. Yang membedakan: pinjol, kredit barang, dan kartu yang kamu ambil.</small></div></div>
+      <div class="obstep"><span class="obno">3</span><div><b>Menang bukan yang paling kaya.</b><br><small>Skor = uang + aset − sisa cicilan − hutang + hati×Rp200.000 − gagal bayar×Rp1 jt. Hati habis = musibah berat.</small></div></div>
     </div>
     <button class="btn btn-primary btn-block" data-act="onboard-done" style="margin-top:14px">Mengerti, mulai</button>
     <button class="btn btn-ghost btn-block" data-act="onboard-rules" style="margin-top:8px">Baca aturan lengkap</button>`

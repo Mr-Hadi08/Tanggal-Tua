@@ -67,7 +67,10 @@ Dadu kembar memberi satu lemparan tambahan (`doublesUsed` per pemain per giliran
 - **Gaya hidup** (satu-satunya potongan rutin, dipilih pemain): Hemat 5,9 jt (hati −1) · Wajar 6,4 jt (0) · Sultan 7,1 jt (+1). Brutal: +Rp200 rb tiap gajian.
 - `ASSET_PRICES` (harga pasar): sepeda 1,5 jt · HP anak 2 jt · HP/TV/kulkas 3,5 jt · motor bekas anak 8 jt · laptop 9 jt · motor 18 jt · rumah 350 jt. Jual 50% harga; kalau masih dicicil, hasilnya melunasi sisa kredit dulu.
 - `MAX_LOANS` 2 · `MIN_PRINCIPAL_PAY` 200.000 · bunga pinjol 8–15%/bulan
-- `ARISAN_SETOR` 100.000 · `ARISAN_TARGET` 500.000 · pool diundi via kartu arisan (2 dari 6 menang)
+- `ARISAN_SETOR` 300.000 · `ARISAN_TARGET` 900.000 · pool diundi via kartu arisan (2 dari 6 menang)
+- `LATE_FEE` 150.000 · denda cicilan yang tidak tertutup, ditagih di gajian berikutnya
+- Kredit: DP 20% (rumah 10%), tenor 12–60 bulan, bunga 1,2–2%/bulan (`assets.ts`)
+- Biaya hidup tetap Rp6,4 jt (Wajar) untuk semua pemain; `set_lifestyle` masih ada di engine tetapi tidak lagi dipakai UI/bot
 - `HEART_MAX` 10 · gagal bayar: hati −2, penalti skor Rp1 jt, saldo minus
 - `score()` = uang + aset − sisa pinjol − sisa cicilan + hati×500 rb − gagal×1 jt
 

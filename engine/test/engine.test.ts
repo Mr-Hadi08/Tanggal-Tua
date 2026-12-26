@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
 import { setup, applyIntent, score, totalDebt, ASSET_PRICES, monthOf, monthlyBill } from '../src/engine.ts'
-import { LIFESTYLES, lifestyleById } from '../src/lifestyle.ts'
+import { DEFAULT_LIFESTYLE, LIFESTYLES, lifestyleById } from '../src/lifestyle.ts'
 import { BOARD, BOARD_SIZE, countTiles, tileDate } from '../src/board.ts'
 import { DECKS } from '../src/cards.ts'
 import { JOBS } from '../src/jobs.ts'
@@ -184,7 +184,10 @@ test('awal permainan: semua pemain modal & gaji sama, tanpa cicilan', () => {
   assert.equal(first.money, 2_000_000)
 })
 
-test('gaya hidup: pilihan pemain menentukan potongan tiap gajian', () => {
+test('biaya hidup: satu angka tetap untuk semua pemain (pilihan gaya hidup dihapus)', () => {
+  // Keputusan pemilik 26 Des 2026: tombol Hemat/Wajar/Sultan dihapus; semua
+  // pemain memakai Wajar. Nilai ketiganya tetap ada sebagai data harga.
+  assert.equal(DEFAULT_LIFESTYLE, 'wajar')
   assert.equal(LIFESTYLES.length, 3)
   assert.equal(lifestyleById('hemat').cost < lifestyleById('wajar').cost, true)
   assert.equal(lifestyleById('wajar').cost < lifestyleById('sultan').cost, true)
@@ -221,7 +224,7 @@ test('set_lifestyle: hanya saat AWAIT_ACTION, hanya giliran sendiri', () => {
   assert.equal(bad.ok, false)
 })
 
-test('tidak ada tagihan wajib otomatis: gajian hanya memotong gaya hidup pilihan', () => {
+test('tidak ada tagihan wajib otomatis: gajian hanya memotong biaya hidup, pinjol, cicilan', () => {
   const s = newGame(79, 2, 3)
   let t = s
   const seen: string[] = []
@@ -236,7 +239,9 @@ test('tidak ada tagihan wajib otomatis: gajian hanya memotong gaya hidup pilihan
   }
   assert.ok(seen.some((x) => x.includes('Gaya hidup')), 'harus ada log pembayaran gaya hidup')
   assert.ok(!seen.some((x) => x.includes('Tagihan wajib')), 'tidak boleh ada tagihan wajib otomatis')
-  assert.ok(seen.every((x) => x.includes('Gaya hidup') || x.includes('Bunga pinjol') || x.includes('Cicilan')), 'potongan rutin hanya dari gaya hidup/pinjol/cicilan')
+  assert.ok(seen.every((x) => x.includes('Gaya hidup') || x.includes('Bunga pinjol') || x.includes('Cicilan')), 'potongan rutin hanya dari biaya hidup/pinjol/cicilan')
+  // Saldo tipis tidak lagi memotong hati (aturan saldo < Rp500rb dihapus).
+  for (const q of t.players) assert.equal(q.lifestyle, DEFAULT_LIFESTYLE, 'tidak ada yang bisa memilih gaya hidup lain')
 })
 
 test('permainan selesai setelah tiap pemain menyelesaikan maxMonths lap', () => {

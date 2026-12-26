@@ -22,10 +22,16 @@ import { DEFAULT_LIFESTYLE, lifestyleById } from './lifestyle.ts'
 import { BOARD_SIZE, tileAt, tileDate } from './board.ts'
 import { ASSET_BY_ID, ASSET_PRICES, ASSETS, assetName, creditPlan } from './assets.ts'
 
-export const START_MONEY_FLOOR = 500_000
+/** Batas saldo yang dulu memotong hati. Dihapus 26 Des 2026: dengan biaya
+ * hidup tetap Rp6,4 jt semua pemain mendarat di angka yang sama, jadi aturan
+ * ini cuma menghukum semua orang tanpa memberi pilihan. */
 export const MIN_PRINCIPAL_PAY = 200_000
-export const ARISAN_SETOR = 100_000
-export const ARISAN_TARGET = 500_000
+/** Setoran arisan: dulu Rp100rb (receh untuk gaji Rp6,5 jt), kini Rp300rb. */
+export const ARISAN_SETOR = 300_000
+/** Pool cair setelah 3 setoran. */
+export const ARISAN_TARGET = 900_000
+/** Denda sekali gagal menutup cicilan, ditagih di gajian berikutnya. */
+export const LATE_FEE = 150_000
 export const HEART_MAX = 10
 export const MAX_LOANS = 2
 export const HEAVY_HIT = 1_000_000
@@ -352,12 +358,25 @@ function payday(s: GameState) {
     p.loans = p.loans.filter((l) => l.principal > 0)
   }
 
+  // Denda telat dari gajian sebelumnya ditagih lebih dulu.
+  if ((p.lateFees ?? 0) > 0) {
+    const fee = p.lateFees ?? 0
+    p.lateFees = 0
+    payMoney(s, p, -fee)
+    log(s, p.id, `Denda telat cicilan Rp${fee.toLocaleString('id-ID')} dibayar.`)
+  }
+
   for (const inst of [...p.installments]) {
     if (!p.assets.includes(inst.asset)) {
       p.installments = p.installments.filter((x) => x !== inst)
       continue
     }
     const due = Math.min(inst.monthly, inst.remaining)
+    // Cicilan tidak tertutup = telat: dendanya masuk gajian berikutnya.
+    if (p.money < due) {
+      p.lateFees = (p.lateFees ?? 0) + LATE_FEE
+      log(s, p.id, `Cicilan ${assetName(inst.asset)} belum tertutup — denda telat Rp${LATE_FEE.toLocaleString('id-ID')} masuk gajian berikutnya.`)
+    }
     payMoney(s, p, -due)
     if (!p.assets.includes(inst.asset)) continue
     inst.remaining -= due
@@ -371,7 +390,6 @@ function payday(s: GameState) {
 
   // Hati ikut gaya hidup: hemat menguras, sultan menyenangkan.
   if (bill.life.heart !== 0) addHeart(s, p, bill.life.heart)
-  if (p.money < START_MONEY_FLOOR) addHeart(s, p, -1)
 
   if (p.laps >= s.maxMonths) {
     log(s, p.id, `${p.name} sudah menyelesaikan ${s.maxMonths} bulan.`)

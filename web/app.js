@@ -18,7 +18,7 @@ import {
 } from './engine/engine.js'
 import { BOARD, TILE_LABELS, tileDate } from './engine/board.js'
 import { creditPlan } from './engine/assets.js'
-import { LIFESTYLES, lifestyleById } from './engine/lifestyle.js'
+import { lifestyleById } from './engine/lifestyle.js'
 import { JOBS, jobById } from './engine/jobs.js'
 import { deck } from './engine/cards.js'
 import { chooseAction } from './engine/bot.js'
@@ -165,6 +165,21 @@ function renderHome() {
   `
 }
 
+// Lama permainan: 1–6 bulan. 6 bulan = 6 siklus gajian (maraton).
+const MONTH_OPTS = [
+  [1, 'Cepat — 1 bulan (±10 menit)'],
+  [2, 'Normal — 2 bulan (±20–35 menit)'],
+  [3, 'Panjang — 3 bulan (default)'],
+  [4, 'Panjang+ — 4 bulan'],
+  [5, 'Maraton — 5 bulan'],
+  [6, 'Maraton — 6 bulan (±60–90 menit)']
+]
+
+/** Cicilan yang harus dibayar pemain ini tiap gajian. */
+function cicilanBulan(p) {
+  return (p.installments || []).reduce((a, x) => a + Math.min(x.monthly, x.remaining), 0)
+}
+
 function monthLabel(g) {
   const p = g.players[g.current]
   return 'bulan ' + Math.min(g.maxMonths, p.laps + 1)
@@ -195,9 +210,7 @@ function renderSetup() {
         <div class="field">
           <label for="dur">Lama permainan</label>
           <select id="dur" data-act="months">
-            <option value="1" ${S.maxMonths === 1 ? 'selected' : ''}>Cepat — 1 bulan (±10 menit)</option>
-            <option value="2" ${S.maxMonths === 2 ? 'selected' : ''}>Normal — 2 bulan (±20–35 menit)</option>
-            <option value="3" ${S.maxMonths === 3 ? 'selected' : ''}>Panjang — 3 bulan</option>
+            ${MONTH_OPTS.map(([v, l]) => `<option value="${v}" ${S.maxMonths === Number(v) ? 'selected' : ''}>${l}</option>`).join('')}
           </select>
         </div>
         <label class="row" style="gap:8px;align-items:flex-start">
@@ -245,7 +258,8 @@ function renderGame() {
       <span class="nm">${esc(q.name)}${on ? ' <small>(giliran)</small>' : ''}<span class="lbl">${esc(jobById(q.jobId).name)} · ${monthLabelOf(g, q)}</span></span>
       <span class="num" title="saldo">${rpShort(q.money)}</span>
       <span class="num" title="hati">${q.heart} ♥</span>
-      <span class="num" title="hutang pinjol">${q.loans.length ? rpShort(totalDebt(q)) : '—'}</span>
+      <span class="num" title="hutang pinjol">${q.loans.length ? 'H ' + rpShort(totalDebt(q)) : '—'}</span>
+      <span class="num" title="cicilan per gajian">${cicilanBulan(q) ? 'C ' + rpShort(cicilanBulan(q)) : '—'}</span>
     </div>`
   }).join('')
 
@@ -270,7 +284,6 @@ function renderGame() {
       <button class="btn" data-act="loan" ${loansFull ? 'disabled' : ''}>Pinjol</button>
       <button class="btn" data-act="repay" ${debt ? '' : 'disabled'}>Lunasi</button>
       <button class="btn" data-act="assets">Aset</button>
-      <button class="btn" data-act="lifestyle">Gaya hidup</button>
       <button class="btn btn-ghost" data-act="wallet">Dompet</button>
     </div>` : ''
 
@@ -310,6 +323,7 @@ function renderGame() {
       <div>
         <div class="row spread" style="margin-bottom:6px">
           <b style="font-size:.9rem">Catatan kejadian</b>
+          <div class="emotes">${emotes}</div>
           ${g.pool > 0 ? `<small>Pool arisan ${rp(g.pool)}</small>` : ''}
         </div>
         <div class="log" id="log"><ul>${logLines}</ul></div>
@@ -320,7 +334,6 @@ function renderGame() {
       ${S.error ? `<div class="card" style="border-left:5px solid var(--merah);padding:9px 11px;font-size:.86rem">${esc(S.error)}</div>` : ''}
       ${primary}
       ${actions}
-      <div class="emotes">${emotes}</div>
     </div>
   `
 
@@ -545,11 +558,11 @@ function showWallet() {
       <div class="row spread"><span>Total hutang</span><b>${rp(totalDebt(p))}</b></div>
       <div class="row spread"><span>Gagal bayar</span><b>${p.fails}×</b></div>
       <hr style="border:0;border-top:1.5px solid var(--line);width:100%">
-      <div><b style="font-size:.86rem">Gaya hidup bulan ini</b>
+      <div><b style="font-size:.86rem">Biaya hidup bulan ini</b>
         <div class="row spread" style="font-size:.86rem;margin-top:4px"><span>${esc(life.name)}</span><b>−${rp(bill.total)}</b></div>
         <div class="row spread" style="font-size:.86rem"><span>Gaji</span><b>+${rp(job.gaji)}</b></div>
         <div class="row spread" style="font-size:.86rem"><span>Sisa sebelum kartu</span><b>${rp(job.gaji - bill.total)}</b></div>
-        <small>${esc(life.note)} · hati ${life.heart >= 0 ? '+' : ''}${life.heart} tiap gajian</small>
+        <small>${esc(life.note)} · sama untuk semua pemain${bill.inflation ? ' · inflasi ' + rp(bill.inflation) : ''}</small>
       </div>
       <hr style="border:0;border-top:1.5px solid var(--line);width:100%">
       <div><b style="font-size:.86rem">Pinjol</b><div class="stack" style="gap:4px;margin-top:4px">${loans}</div></div>
@@ -583,38 +596,17 @@ function showAssets() {
     return `<div class="card row spread" style="padding:11px;gap:8px">
       <div><b>${esc(a.name)}</b><br><small>${rp(a.price)} · DP ${rpShort(plan.dp)} · ${rpShort(plan.monthly)}/bln × ${plan.tenor} bln</small></div>
       <div class="row" style="gap:6px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end">
-        <button class="btn" data-buy="${a.id}" ${canCash ? '' : 'disabled'}>Tunai ${rpShort(a.price)}</button>
-        <button class="btn" data-kredit="${a.id}" ${canCredit ? '' : 'disabled'}>Kredit</button>
+        <button class="btn" data-buy="${a.id}" ${canCash ? '' : 'disabled'}>${canCash ? 'Tunai ' + rpShort(a.price) : 'Tunai kurang ' + rpShort(a.price - money)}</button>
+        <button class="btn" data-kredit="${a.id}" ${canCredit ? '' : 'disabled'}>${canCredit ? 'Kredit DP ' + rpShort(plan.dp) : 'Kredit kurang ' + rpShort(plan.dp - money)}</button>
       </div>
     </div>`
   }).join('')
   openModal(`
     <span class="kind">Aset</span>
     <h2>Toko barang</h2>
-    <p><small>Harga standar pasar. Tunai kalau uangnya ada; kalau tidak, kredit: DP 10%, sisanya dicicil tiap gajian. Jual dapat 50% harga. Barang tertentu memunculkan kartu kejadian khusus.</small></p>
+    <p><small>Harga standar pasar. Tunai kalau uangnya ada; kalau tidak, kredit: DP 20% sekarang, sisanya dicicil tiap gajian dengan bunga 1,2–2%/bulan dan tenor 12–60 bulan. Cicilan yang tidak tertutup kena denda telat Rp150.000 di gajian berikutnya. Jual dapat 50% harga (dipakai melunasi sisa kredit).</small></p>
     <div class="stack" style="margin:12px 0 16px">${rows}</div>
     <button class="btn btn-ghost btn-block" data-act="closesheet">Tutup</button>
-  `)
-}
-
-function showLifestyle() {
-  const g = S.game
-  const p = meOf(g)
-  const job = jobById(p.jobId)
-  const rows = LIFESTYLES.map((l) => {
-    const active = p.lifestyle === l.id
-    const after = job.gaji - l.cost
-    return `<button class="opt" data-life="${l.id}" style="${active ? 'border-color:var(--ink);background:#fff8ec' : ''}">
-      <b>${esc(l.name)} — ${rp(l.cost)}/bln${active ? ' (dipakai)' : ''}</b>
-      <span>${esc(l.note)} · sisa ${rp(after)} · hati ${l.heart >= 0 ? '+' : ''}${l.heart}</span>
-    </button>`
-  }).join('')
-  openModal(`
-    <span class="kind">Gaya hidup</span>
-    <h2>Mau hidup seperti apa?</h2>
-    <p><small>Ini satu-satunya potongan rutin tiap gajian. Hemat menabung tanpa mengorbankan hati; Sultan uangnya minus tapi hati paling senang.</small></p>
-    <div style="margin-top:12px">${rows}</div>
-    <button class="btn btn-ghost btn-block" data-act="closesheet">Nanti saja</button>
   `)
 }
 
@@ -659,22 +651,22 @@ function showRules() {
       <ul>
         <li>Lempar 2 dadu, pion jalan di <b>kalender sebulan</b>. Petak 25 adalah gajian.</li>
         <li><b>Petak</b>: belanja (kartu dilema), tagihan, kejadian (musibah/rezeki), arisan, bank, warung.</li>
-        <li><b>Lewat tanggal 25</b>: gaji masuk, lalu yang dipotong hanya gaya hidup pilihanmu (Hemat/Wajar/Sultan), bunga pinjol, dan cicilan barang. Tidak ada tagihan wajib otomatis.</li>
-        <li><b>Semua mulai sama</b>: uang awal Rp2 jt, gaji Rp6,5 jt, hati 5, tanpa cicilan. Pengeluaran datang dari pilihanmu sendiri: gaya hidup, kredit barang, pinjol, dan kartu di papan.</li>
+        <li><b>Lewat tanggal 25</b>: gaji masuk, lalu yang dipotong hanya biaya hidup tetap (Rp6,4 jt, sama untuk semua pemain), bunga pinjol, dan cicilan barang. Tidak ada tagihan wajib otomatis, dan tidak ada pilihan gaya hidup yang harus diatur.</li>
+        <li><b>Semua mulai sama</b>: uang awal Rp2 jt, gaji Rp6,5 jt, hati 5, tanpa cicilan. Pengeluaran datang dari pilihanmu sendiri: kredit barang, pinjol, dan kartu di papan.</li>
         <li><b>Uang kurang?</b> Aset dijual otomatis 50%. Masih kurang → gagal bayar: hati −2 dan skor −Rp1 juta.</li>
         <li><b>Hati</b> 0–10. Hati habis → musibah berat, hati kembali ke 2.</li>
         <li><b>Pinjol</b> maksimal 2 aktif, bunga 8–15% per bulan.</li>
-        <li><b>Barang</b> berharga pasar (HP Rp3,5 jt, motor Rp18 jt, rumah Rp350 jt). Beli tunai kalau ada uang; kalau tidak, <b>kredit</b>: DP 10% sekarang, sisanya dicicil tiap gajian. Jual dapat 50% harga (dipakai melunasi sisa kredit).</li>
-        <li><b>Arisan</b>: pool terkumpul, 2 dari 6 kartu membuat satu pemain membawa pulang semuanya.</li>
+        <li><b>Barang</b> berharga pasar (HP Rp3,5 jt, motor Rp18 jt, rumah Rp350 jt). Beli tunai kalau ada uang; kalau tidak, <b>kredit</b>: DP 20% sekarang, sisanya dicicil 12–60 bulan dengan bunga 1,2–2%/bulan. Cicilan yang tidak tertutup kena <b>denda telat Rp150.000</b> di gajian berikutnya. Jual dapat 50% harga (dipakai melunasi sisa kredit).</li>
+        <li><b>Arisan</b>: setor Rp300.000 tiap mendarat, pool cair di Rp900.000. 2 dari 6 kartu membuat satu pemain membawa pulang semuanya.</li>
         <li><b>Kebijakan pemerintah</b>: tiap gajian pemerintah mengeluarkan satu kebijakan — BBM naik, subsidi BBM dicabut, tarif listrik naik, LPG 3 kg langka, pajak kendaraan naik, bansos cair, BBM turun. Berlaku untuk <b>semua pemain</b> saat masing-masing gajian, bukan hanya yang mendarat di satu petak. Sebagian hanya kena pemilik kendaraan (motor / motor anak). Lihat di strip atas papan sebelum gajian dan di slip gajian.</li>
-        <li>Selesai setelah setiap pemain melewati gajian sebanyak <b>lama permainan</b> (Cepat 1× · Normal 2× · Panjang 3× · <b>default 3×</b>). <b>Skor = kekayaan bersih</b> (kas + aset − sisa cicilan − hutang) <b>+ hati × Rp200.000</b> − gagal bayar × Rp1.000.000. Aset kredit dihitung seharga pasar dikurangi sisa cicilannya, jadi bunga kredit benar-benar memotong skor.</li>
+        <li>Selesai setelah setiap pemain melewati gajian sebanyak <b>lama permainan</b> (1–6 bulan · <b>default 3</b>). <b>Skor = kekayaan bersih</b> (kas + aset − sisa cicilan − hutang) <b>+ hati × Rp200.000</b> − gagal bayar × Rp1.000.000. Aset kredit dihitung seharga pasar dikurangi sisa cicilannya, jadi bunga kredit benar-benar memotong skor.</li>
       </ul>
       <h3>Tips</h3>
       <ul>
-        <li><b>Hemat</b> sisa Rp600rb tiap gajian tanpa mengorbankan hati · <b>Wajar</b> sisa Rp100rb, hati +1 · <b>Sultan</b> minus Rp600rb, hati +2. Berhemat bukan strategi kalah.</li>
-        <li>Jangan biarkan saldo di bawah Rp500.000 saat gajian — hati ikut turun.</li>
-        <li>Ganti gaya hidup kapan saja saat giliranmu (tombol Gaya hidup); hitung dulu sisanya di strip atas papan.</li>
-        <li>Hati lebih mahal daripada uang di akhir bulan.</li>
+        <li>Sisa rutin cuma ±Rp100rb tiap gajian. Yang menaikkan skor: hati yang dijaga dan aset yang tidak dicicil.</li>
+        <li>Kredit itu mahal: sepeda Rp1,5 jt kalau dicicil 12 bulan jadi ±Rp1,79 jt. Beli tunai kalau bisa.</li>
+        <li>Satu poin hati = Rp200.000 di skor. Hati habis = musibah berat Rp1 jt.</li>
+        <li>Arisan Rp300rb itu pilihan: menolong saat pool cair ke kamu, menyiksa saat kamu yang kepepet.</li>
       </ul>
     </div>
     <button class="btn btn-primary btn-block" data-act="closesheet" style="margin-top:14px">Mengerti</button>
@@ -684,7 +676,7 @@ function showRules() {
 // ---------- event ----------
 
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-act],[data-opt],[data-loan],[data-buy],[data-kredit],[data-life],[data-sell],[data-repay],[data-emote]')
+  const t = e.target.closest('[data-act],[data-opt],[data-loan],[data-buy],[data-kredit],[data-sell],[data-repay],[data-emote]')
   if (!t) return
   const act = t.dataset.act
 
@@ -778,7 +770,6 @@ document.addEventListener('click', (e) => {
     return
   }
   if (act === 'wallet') return showWallet()
-  if (act === 'lifestyle') return showLifestyle()
   if (act === 'assets') return showAssets()
   if (act === 'loan') return showLoans()
   if (act === 'repay') return showRepay()
@@ -808,11 +799,6 @@ document.addEventListener('click', (e) => {
   if (t.dataset.buy) {
     closeModal()
     if (run({ type: 'buy_asset', asset: t.dataset.buy })) render()
-    return
-  }
-  if (t.dataset.life) {
-    closeModal()
-    if (run({ type: 'set_lifestyle', lifestyle: t.dataset.life })) render()
     return
   }
   if (t.dataset.kredit) {
@@ -969,9 +955,7 @@ function renderLobby() {
         <div class="field">
           <label for="lmon">Lama permainan</label>
           <select id="lmon" data-net-act="months" ${isHost ? '' : 'disabled'}>
-            <option value="1" ${n.settings.maxMonths === 1 ? 'selected' : ''}>Cepat — 1 bulan</option>
-            <option value="2" ${n.settings.maxMonths === 2 ? 'selected' : ''}>Normal — 2 bulan</option>
-            <option value="3" ${n.settings.maxMonths === 3 ? 'selected' : ''}>Panjang — 3 bulan</option>
+            ${MONTH_OPTS.map(([v, l]) => `<option value="${v}" ${n.settings.maxMonths === Number(v) ? 'selected' : ''}>${l}</option>`).join('')}
           </select>
         </div>
         <label class="row" style="gap:8px;align-items:flex-start">
@@ -1223,7 +1207,7 @@ function renderSolo() {
   ]
   const optLevels = LEVELS.map(([id, d]) => `<option value="${id}" ${so.level === id ? 'selected' : ''}>${d}</option>`).join('')
   const optBots = [1, 2, 3, 4].map((n) => `<option value="${n}" ${so.bots === n ? 'selected' : ''}>${n} bot</option>`).join('')
-  const optMonths = [[1, 'Cepat — 1 bulan (±10 menit)'], [2, 'Normal — 2 bulan (±20–35 menit)'], [3, 'Panjang — 3 bulan']]
+  const optMonths = MONTH_OPTS
     .map(([v, l]) => `<option value="${v}" ${so.months === Number(v) ? 'selected' : ''}>${l}</option>`).join('')
   let savedName = so.name
   try { savedName = savedName || localStorage.getItem('tt.name') || '' } catch { /* privat */ }

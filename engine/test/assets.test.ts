@@ -93,8 +93,8 @@ test('kartu dilema anak memberi barang lewat KREDIT (DP dipotong, ada cicilan)',
   assert.ok(r.ok, r.error)
   const np = r.state.players.find((x) => x.id === p.id)!
   assert.ok(np.assets.includes('hp_anak'), 'memilih kreditkan HP harus memberi aset hp_anak')
-  // HP anak 2 jt, DP 10% = 200 rb, sisanya jadi cicilan.
-  assert.equal(np.money, 3_000_000 - 200_000)
+  // HP anak 2 jt, DP 20% = 400 rb (dinaikkan 26 Des 2026), sisanya jadi cicilan.
+  assert.equal(np.money, 3_000_000 - 400_000)
   assert.equal(np.installments.length, 1)
   const inst = np.installments[0]
   assert.equal(inst.asset, 'hp_anak')

@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { netWorth, score, assetEquity, HEART_VALUE, FAIL_PENALTY, setup, applyIntent } from '../src/engine.ts'
+import { netWorth, score, assetEquity, HEART_VALUE, FAIL_PENALTY, ARISAN_SETOR, ARISAN_TARGET, LATE_FEE, setup, applyIntent } from '../src/engine.ts'
 import { ASSET_BY_ID, creditPlan } from '../src/assets.ts'
 import type { PlayerState } from '../src/types.ts'
 
@@ -51,6 +51,30 @@ test('menabung mengalahkan gila kredit kalau hati setara', () => {
   assert.ok(kredit.ok, kredit.error)
   const buyer = kredit.state.players.find((x) => x.id === saver.id)!
   assert.ok(score(buyer) < score(saver), 'kredit tidak boleh menambah skor tanpa manfaat')
+})
+
+test('arisan: setor Rp300rb, pool cair Rp900rb', () => {
+  assert.equal(ARISAN_SETOR, 300_000)
+  assert.equal(ARISAN_TARGET, 900_000)
+})
+
+test('denda telat cicilan: LATE_FEE tercatat saat cicilan tidak tertutup', () => {
+  assert.equal(LATE_FEE, 150_000)
+  const s = setup({ seed: 12, maxMonths: 2, players: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }] })
+  const p = s.players[s.current]
+  // Cicilan lebih besar dari uang yang ada → tidak tertutup → denda menumpuk.
+  p.assets.push('hp')
+  p.installments.push({ asset: 'hp', monthly: 9_000_000, monthsLeft: 12, remaining: 100_000_000 })
+  p.money = 0
+  let t = s
+  let guard = 0
+  while (guard++ < 200 && t.phase !== 'GAME_END' && !(t.players.find((x) => x.id === p.id)?.lateFees)) {
+    const cur = t.players[t.current]
+    if (t.phase === 'AWAIT_ROLL') t = applyIntent(t, cur.id, { type: 'roll' }).state
+    else if (t.phase === 'AWAIT_CARD') t = applyIntent(t, cur.id, { type: 'choose_option', optionIndex: 0 }).state
+    else t = applyIntent(t, cur.id, { type: 'end_turn' }).state
+  }
+  assert.ok(t.log.some((e) => e.text.includes('denda telat')), 'denda telat harus tercatat di log')
 })
 
 test('default lama permainan 3 bulan', () => {

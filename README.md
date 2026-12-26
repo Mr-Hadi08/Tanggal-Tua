@@ -67,7 +67,7 @@ node tools\build.mjs
 - Katalog 9 aset dengan **harga pasar** (sepeda 1,5 jt · HP anak 2 jt · HP/TV/kulkas 3,5 jt · motor bekas anak 8 jt · laptop 9 jt · motor 18 jt · rumah 350 jt). Beli **tunai** atau **kredit** (DP 10%, dicicil tiap gajian, bunga flat 0,3–2%/bln). Jual 50% harga; hasilnya melunasi sisa kredit dulu. Kartu ber-`requires` hanya muncul kalau barangnya dimiliki; 5 kartu dilema memberi barang lewat kredit.
 - Pinjol maksimal 2 aktif, bunga 8–15%/bulan, gagal bayar (aset dijual otomatis dari yang termurah).
 - Ekonomi berbasis **pilihan**: satu-satunya potongan rutin tiap gajian adalah **gaya hidup** (Hemat 5,9 jt · Wajar 6,4 jt · Sultan 7,1 jt; hati −1/0/+1), ditambah bunga pinjol dan cicilan barang kalau ada. Tidak ada tagihan wajib otomatis.
-- Pass-and-play 2–5 pemain: setup nama & jumlah, pilih mode Cepat/Normal/Panjang, Brutal, kartu dilema, slip gajian, dompet, pinjol, aset, **gaya hidup**, emote, layar hasil + judul lucu.
+- Pass-and-play 2–5 pemain: setup nama & jumlah, lama permainan 1–6 bulan, Brutal, kartu dilema, slip gajian, dompet, pinjol, aset (tunai/kredit dengan denda telat), emote, layar hasil + judul lucu. Biaya hidup satu angka tetap Rp6,4 jt untuk semua pemain — pilihan Hemat/Wajar/Sultan dihapus 26 Des 2026.
 - Simpan otomatis di perangkat (localStorage) — "Lanjutkan permainan" di beranda.
 - **Online room (M3):** kode undangan 6 huruf, lobby dengan pengaturan host (bulan, Brutal), realtime lewat SSE, token kursi, seed/rng tidak pernah dikirim ke klien.
 - **Solo vs AI (M4):** satu manusia (p0) + 1–4 bot, tiga tingkat kesulitan dari `engine/src/bot.ts`, bot bergerak otomatis tiap ±0,75 detik dan berhenti saat modal terbuka; tersimpan & bisa dilanjutkan seperti mode lain.

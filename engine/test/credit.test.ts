@@ -12,14 +12,23 @@ function inAction(seed: number) {
   return s
 }
 
-test('rencana kredit: DP 10%, cicilan = total/tenor, rumah 350 juta tenor 180', () => {
+test('rencana kredit: DP 20% (rumah 10%), tenor 12–60 bulan, bunga benar-benar terasa', () => {
   const rumah = ASSET_BY_ID.rumah
   assert.equal(rumah.price, 350_000_000)
   const plan = creditPlan(rumah)
   assert.equal(plan.dp, 35_000_000)
-  assert.equal(plan.tenor, 180)
-  assert.ok(plan.monthly > 0 && plan.monthly < 3_000_000)
+  assert.equal(plan.tenor, 60)
+  assert.ok(plan.monthly > 0 && plan.monthly < 12_000_000)
   assert.ok(plan.total > plan.financed, 'kredit lebih mahal dari tunai')
+  // Keputusan pemilik 26 Des 2026: kredit 2%/bln × 6 bulan = bunga 0,8% terlalu murah.
+  // Sekarang sepeda 2%/bln × 12 bulan → bunga total ≥ 20% dari pokok dibiayai.
+  const sepeda = creditPlan(ASSET_BY_ID.sepeda)
+  assert.equal(sepeda.dp, 300_000)
+  assert.ok(sepeda.total - sepeda.financed >= sepeda.financed * 0.2, 'bunga kredit minimal 20% dari pokok')
+  for (const a of Object.values(ASSET_BY_ID)) {
+    assert.ok(a.tenor >= 12, a.id + ' tenor minimal 12 bulan')
+    assert.ok(a.flatRate >= 0.012, a.id + ' bunga minimal 1,2%/bulan')
+  }
 })
 
 test('kredit: DP dipotong, aset masuk, cicilan tercatat; tunai tidak bisa kalau uang kurang', () => {

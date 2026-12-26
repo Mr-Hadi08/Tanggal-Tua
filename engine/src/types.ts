@@ -99,6 +99,8 @@ export interface PlayerState {
   loans: Loan[]
   installments: Installment[]
   lifestyle: LifestyleId
+  /** Denda telat cicilan yang menumpuk, dibayar di gajian berikutnya. */
+  lateFees?: number
   arisanPaid: number
   doublesUsed: number
 }

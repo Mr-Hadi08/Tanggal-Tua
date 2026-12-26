@@ -39,14 +39,8 @@ export function bestOption(s           , level          )         {
   return best
 }
 
-// Gaya hidup pilihan bot: disesuaikan dengan saldo & hati.
-function preferredLifestyle(s           )                {
-  const p = s.players[s.current]
-  if (p.money < 1_500_000 || p.heart <= 3) return p.lifestyle === 'hemat' ? null : 'hemat'
-  if (p.money > 8_000_000 && p.heart >= 6) return p.lifestyle === 'sultan' ? null : 'sultan'
-  if (p.money > 3_000_000) return p.lifestyle === 'wajar' ? null : 'wajar'
-  return null
-}
+// Gaya hidup tidak lagi dipilih (tombolnya dihapus 26 Des 2026):
+// semua pemain memakai biaya hidup tetap yang sama.
 
 export function chooseAction(s           , level           = 'normal')         {
   const p = s.players[s.current]
@@ -55,9 +49,6 @@ export function chooseAction(s           , level           = 'normal')         {
 
   const debt = totalDebt(p)
   if (level === 'pemula') return { type: 'end_turn' }
-
-  const life = preferredLifestyle(s)
-  if (life) return { type: 'set_lifestyle', lifestyle: life          }
 
   if (p.money < 400_000 && p.loans.length < MAX_LOANS && debt < 2_500_000) {
     return { type: 'take_loan', deckIndex: 0 }
