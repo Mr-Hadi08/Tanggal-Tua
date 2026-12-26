@@ -644,7 +644,7 @@ export function ranking(s: GameState) {
 export function titles(s: GameState) {
   const r = ranking(s)
   const mostDebt = [...r].sort((a, b) => b.debt - a.debt)[0]
-  const poorest = [...r].sort((a, b) => a.money - b.money)[0]
+  const poorest = [...r].sort((a, b) => a.net - b.net)[0]
   const calmest = [...r].sort((a, b) => b.heart - a.heart)[0]
   return {
     sultan: r[0].name,

@@ -351,7 +351,7 @@ function renderResult() {
     ['Sultan Tanggal Tua', t.sultan, 'skor tertinggi'],
     ['Paling Tenang', t.tenang, 'hati paling utuh'],
     t.pinjol ? ['Anak Pinjol Sejati', t.pinjol, 'hutang terbanyak'] : null,
-    ['Korban Gajian Mampir', t.korban, 'uang paling sedikit']
+    ['Korban Gajian Mampir', t.korban, 'kekayaan paling sedikit']
   ].filter(Boolean).map(([title, who, why]) =>
     `<div class="title-chip"><b>${title}</b><span>${esc(who)} — ${why}</span></div>`
   ).join('')
