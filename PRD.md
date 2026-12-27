@@ -3,7 +3,7 @@
 
 | | |
 |---|---|
-| **Versi** | 1.1 (25 Des 2026: + set kartu Kebijakan pemerintah, 101 kartu) |
+| **Versi** | 1.4 (27 Des 2026: gaya hidup dihapus total, + 7 kartu dilema sehari-hari, 108 kartu) |
 | **Tanggal** | 25 Desember 2026 |
 | **Pemilik produk** | Hadi |
 | **Disusun oleh** | MausBot (Hadi), Chief of Staff |
@@ -108,7 +108,7 @@ Umur minimum 13+.
 | 2 | Kartu Tagihan | 22 | JSON (`engine/src/cards.ts`) |
 | 3 | Kartu Musibah | 22 | JSON (8 khusus aset) |
 | 4 | Kartu Rezeki | 17 | JSON (4 khusus aset) |
-| 5 | Kartu Dilema | 22 | JSON, 2 opsi; 5 di antaranya memberi aset |
+| 5 | Kartu Dilema | 29 | JSON, 2 opsi; 5 di antaranya memberi aset; 7 baru: hajatan tetangga, anak demam, makan siang kantor, belanja bulanan, motor mogok, kerja bakti RT, paket COD kosong |
 | 6 | Kartu Arisan | 6 | JSON |
 | 7 | Kartu Pinjol | 5 | JSON |
 | 7b | Kartu Kebijakan pemerintah | 7 | JSON (`kebijakan` di `cards.ts`) — BBM naik, subsidi BBM dicabut, listrik naik, LPG 3 kg langka, pajak kendaraan naik, bansos cair, BBM turun |
@@ -121,7 +121,7 @@ Umur minimum 13+.
 | 14 | Tutorial | 1 alur | 8 langkah interaktif |
 | 15 | Emote | 6 | (panel buka-tutup lewat tombol "😊 Reaksi" di kepala Catatan kejadian; disembunyikan di Solo vs AI)  😱 😂 💸 🙏 😭 👏 |
 
-Target isi penuh: 30 tagihan, 20 musibah, 20 rezeki, 25 dilema, 12 arisan, 10 pinjol, 12 kebijakan. Versi sekarang **101 kartu** (94 kartu papan + 7 kebijakan pemerintah) — cukup untuk playtest, ditambah bertahap.
+Target isi penuh: 30 tagihan, 20 musibah, 20 rezeki, 25 dilema, 12 arisan, 10 pinjol, 12 kebijakan. Versi sekarang **108 kartu** (101 kartu papan + 7 kebijakan pemerintah) — cukup untuk playtest, ditambah bertahap.
 
 ---
 

@@ -144,7 +144,29 @@ const dilema: Card[] = [
     { label: 'Bulanan saja', effects: [] }),
   dl('dil_kado_kantor', 'Patungan kado rekan kantor',
     { label: 'Ikut patungan', effects: [m(-150_000), h(1)] },
-    { label: 'Pura-pura tidak tahu', effects: [h(-1)] })
+    { label: 'Pura-pura tidak tahu', effects: [h(-1)] }),
+
+  dl('dil_hajatan_tetangga', 'Undangan hajatan tetangga dekat',
+    { label: 'Ikut hadir', effects: [m(-300_000), h(1)] },
+    { label: 'Tidak bisa', effects: [h(-1)] }),
+  dl('dil_anak_sakit', 'Anak demam sore ini',
+    { label: 'Dokter dan obat', effects: [m(-500_000), h(1)] },
+    { label: 'Tunggu sembuh sendiri', effects: [h(-2)] }),
+  dl('dil_makan_siang_kantor', 'Makan siang bareng rekan kantor',
+    { label: 'Ikut', effects: [m(-200_000), h(1)] },
+    { label: 'Bekal dari rumah', effects: [m(-50_000)] }),
+  dl('dil_belanja_bulanan', 'Belanja kebutuhan rumah bulan ini',
+    { label: 'Beli sekarang', effects: [m(-600_000), h(1)] },
+    { label: 'Nanti gajian depan', effects: [h(-1)] }),
+  dl('dil_motor_mogok', 'Motor mogok saat pergi kerja',
+    { label: 'Servis bengkel', effects: [m(-400_000)] },
+    { label: 'Ojek online seminggu', effects: [m(-150_000), h(-1)] }),
+  dl('dil_semarak_rt', 'Kerja bakti RT akhir pekan',
+    { label: 'Ikut', effects: [m(-100_000), h(1)] },
+    { label: 'Denda tidak hadir', effects: [m(-200_000)] }),
+  dl('dil_paket_kosong', 'Paket COD tiba, isinya kosong',
+    { label: 'Ajak penjual ngobrol', effects: [h(-1)] },
+    { label: 'Lupakan saja', effects: [h(-1)] }),
 ]
 
 const arisan: Card[] = [

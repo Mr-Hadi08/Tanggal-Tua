@@ -62,7 +62,8 @@ node tools\build.mjs
 
 - Papan **cincin persegi 8×8**: 28 petak tanggal mengelilingi papan searah jarum jam (Tanggal 25/Gajian di sudut kanan-bawah), area tengah untuk bulan, dadu, dan giliran.
 - 2 dadu, dadu kembar, gajian tiap lewat Tanggal 25.
-- 5 pekerjaan sebagai **penanda peran** saja: semua pemain mulai sama (uang Rp2 jt, gaji Rp6,5 jt, hati 5, tanpa cicilan) — seperti Monopoli. 101 kartu (tagihan 22, musibah 22, rezeki 17, dilema 22, arisan 6, pinjol 5, **kebijakan pemerintah 7**).
+- 7 kartu dilema "hidup sehari-hari" tambahan (hajatan tetangga, anak demam, kerja bakti RT, motor mogok, dll.) — kompensasi dihapusnya pilihan gaya hidup: keputusan datang dari kartu, bukan tombol.
+- 5 pekerjaan sebagai **penanda peran** saja: semua pemain mulai sama (uang Rp2 jt, gaji Rp6,5 jt, hati 5, tanpa cicilan) — seperti Monopoli. 108 kartu (tagihan 22, musibah 22, rezeki 17, dilema 29, arisan 6, pinjol 5, **kebijakan pemerintah 7**).
 - **Kartu Kebijakan pemerintah:** satu kartu diundi per gajian dan kena **semua pemain** saat masing-masing gajian — BBM naik, subsidi BBM dicabut, tarif listrik naik 15%, LPG 3 kg langka, pajak kendaraan naik, bansos cair, BBM turun. Sebagian efek hanya untuk pemilik motor/motor anak. Terlihat di strip ekonomi (sebelum gajian) dan di slip gajian.
 - Katalog 9 aset dengan **harga pasar** (sepeda 1,5 jt · HP anak 2 jt · HP/TV/kulkas 3,5 jt · motor bekas anak 8 jt · laptop 9 jt · motor 18 jt · rumah 350 jt). Beli **tunai** atau **kredit** (DP 10%, dicicil tiap gajian, bunga flat 0,3–2%/bln). Jual 50% harga; hasilnya melunasi sisa kredit dulu. Kartu ber-`requires` hanya muncul kalau barangnya dimiliki; 5 kartu dilema memberi barang lewat kredit.
 - Pinjol maksimal 2 aktif, bunga 8–15%/bulan, gagal bayar (aset dijual otomatis dari yang termurah).
