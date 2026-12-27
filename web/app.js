@@ -14,7 +14,9 @@ import {
   ASSETS,
   ASSET_BY_ID,
   MAX_LOANS,
-  ARISAN_TARGET
+  ARISAN_TARGET,
+  STARTUP_CHOICES,
+  LIVING_BASE
 } from './engine/engine.js'
 import { BOARD, TILE_LABELS, tileDate } from './engine/board.js'
 import { creditPlan } from './engine/assets.js'
@@ -58,7 +60,8 @@ let S = {
   joinCode: '',
   joinName: '',
   solo: { name: '', bots: 2, level: 'normal', months: 3, brutal: false },
-  bots: null            // { p1: 'normal', ... } saat main Solo vs AI
+  bots: null,           // { p1: 'normal', ... } saat main Solo vs AI
+  startupDraft: null    // { queue: [id], index, picks: { id: { cat: optId } } }
 }
 
 // ---------- util ----------
@@ -134,6 +137,7 @@ document.addEventListener('keydown', (e) => {
 function render() {
   if (S.screen === 'home') return renderHome()
   if (S.screen === 'setup') return renderSetup()
+  if (S.screen === 'startup') return renderStartup()
   if (S.screen === 'solo') return renderSolo()
   if (S.screen === 'online') return renderOnline()
   if (S.screen === 'lobby') return renderLobby()
@@ -403,6 +407,73 @@ function renderResult() {
   `
 }
 
+// ---------- pilihan awal perantau ----------
+const STARTUP_CATS = [
+  ['tempat_tinggal', 'Tempat tinggal', '🏠'],
+  ['transportasi', 'Transportasi', '🛵'],
+  ['makan', 'Makan & biaya hidup lain', '🍚']
+]
+
+function renderStartup() {
+  const d = S.startupDraft
+  if (!d) return renderHome()
+  const cur = S.players.find((x) => x.id === d.queue[d.index])
+  if (!cur) return finishStartup()
+  const picks = d.picks[cur.id] || {}
+  const done = STARTUP_CATS.every(([c]) => picks[c])
+  // Ringkasan dampak: makin banyak dipilih, makin jelas konsekuensinya.
+  const chosen = STARTUP_CATS.map(([c]) => (STARTUP_CHOICES[c] || []).find((o) => o.id === picks[c])).filter(Boolean)
+  const livingNow = LIVING_BASE + chosen.reduce((a, o) => a + o.monthly, 0)
+  const modalNow = 2_000_000 - chosen.reduce((a, o) => a + o.money, 0)
+  const heartNow = 5 + chosen.reduce((a, o) => a + o.heart, 0)
+  const sisaNow = 6_500_000 - livingNow
+  const summary = chosen.length === 0 ? '' : '<div class="card" style="border-left:5px solid var(--biru)">' +
+    '<b>Kalau pilih ini:</b><br><small>Modal tersisa <b>' + rp(modalNow) + '</b> · biaya hidup <b>' + rp(livingNow) + '/bln</b> · sisa per gajian <b style="' + (sisaNow < 0 ? 'color:var(--merah)' : '') + '">' + rp(sisaNow) + '</b> · hati <b>' + heartNow + '</b>' +
+    (sisaNow < 0 ? '<br><b style="color:var(--merah)">Defisit — tiap gajian kamu nombok.</b>' : '') + '</small></div>'
+  const blocks = STARTUP_CATS.map(([cat, label, icon]) => {
+    const opts = (STARTUP_CHOICES[cat] || []).map((o) => {
+      const on = picks[cat] === o.id
+      const bits = []
+      if (o.money) bits.push('DP ' + rpShort(o.money))
+      if (o.monthly) bits.push((o.monthly > 0 ? '+' : '−') + rpShort(Math.abs(o.monthly)) + '/bln')
+      if (o.heart) bits.push('hati ' + (o.heart > 0 ? '+' : '−') + Math.abs(o.heart))
+      return `<button class="card row spread" data-startup="${cat}|${o.id}" style="text-align:left;width:100%;gap:8px;${on ? 'border:2px solid var(--biru);background:var(--paper)' : ''}">
+        <span><b>${esc(o.label)}</b><br><small>${esc(o.text || '')}</small></span>
+        <small style="text-align:right;white-space:nowrap">${esc(bits.join(' · '))}</small>
+      </button>`
+    }).join('')
+    return `<div class="stack" style="gap:6px"><b style="font-size:.9rem">${icon} ${esc(label)}</b>${opts}</div>`
+  }).join('')
+
+  app.innerHTML = `
+    <div class="row spread" style="margin-bottom:10px">
+      <h2 style="margin:0">Pilih awal hidup</h2>
+      <button class="btn btn-ghost" data-act="home">Batal</button>
+    </div>
+    <div class="stack-lg">
+      <div class="card"><b>${esc(cur.name)}</b> — perantau dengan modal Rp2.000.000.<br>
+      <small>Tentukan tempat tinggal, transportasi, dan makan. Tiap pilihan memotong uang awal, menambah biaya hidup tiap gajian, dan sebagian mengubah hati.</small></div>
+      ${summary}
+      ${blocks}
+      <button class="btn btn-primary btn-block" data-act="startup-next" ${done ? '' : 'disabled'}>${d.index + 1 < d.queue.length ? 'Lanjut — pemain berikutnya' : 'Mulai permainan'}</button>
+    </div>`
+}
+
+function finishStartup() {
+  const d = S.startupDraft
+  if (!d) return
+  const players = S.players.map((p) => ({ id: p.id, name: p.name, startup: d.picks[p.id] || p.startup || undefined }))
+  S.game = setup({ players, seed: S.seed, maxMonths: S.maxMonths, brutal: S.brutal })
+  S.players = players
+  S.startupDraft = null
+  S.seenLog = 0
+  S.screen = 'game'
+  save()
+  render()
+  if (!isOnboarded()) { openModal(onboardHTML()); return }
+  scheduleBots(400)
+}
+
 // ---------- aksi permainan ----------
 
 function run(intent, actorId) {
@@ -542,7 +613,7 @@ function showWallet() {
   const g = S.game
   const p = meOf(g)
   const job = jobById(p.jobId)
-  const bill = monthlyBill(Math.min(g.maxMonths, p.laps + 1), g.brutal)
+  const bill = monthlyBill(Math.min(g.maxMonths, p.laps + 1), g.brutal, p.livingCost)
   const loans = p.loans.length
     ? p.loans.map((l) => `<div class="row spread" style="font-size:.88rem"><span>Pinjol ${rp(l.principal)}</span><small>bunga ${Math.round(l.rate * 100)}%/bln</small></div>`).join('')
     : `<small>Tanpa pinjol. Bagus.</small>`
@@ -566,7 +637,7 @@ function showWallet() {
         <div class="row spread" style="font-size:.86rem;margin-top:4px"><span>Biaya hidup</span><b>−${rp(bill.total)}</b></div>
         <div class="row spread" style="font-size:.86rem"><span>Gaji</span><b>+${rp(job.gaji)}</b></div>
         <div class="row spread" style="font-size:.86rem"><span>Sisa sebelum kartu</span><b>${rp(job.gaji - bill.total)}</b></div>
-        <small>Sama untuk semua pemain${bill.inflation ? ' · inflasi ' + rp(bill.inflation) : ''}</small>
+        <small>Pilihan awalmu: ${(p.startupChoices || []).map((id) => { for (const list of Object.values(STARTUP_CHOICES)) { const o = list.find((c) => c.id === id); if (o) return o.label } return id }).join(', ') || 'bawaan'}${bill.inflation ? ' · inflasi ' + rp(bill.inflation) : ''}</small>
       </div>
       <hr style="border:0;border-top:1.5px solid var(--line);width:100%">
       <div><b style="font-size:.86rem">Pinjol</b><div class="stack" style="gap:4px;margin-top:4px">${loans}</div></div>
@@ -655,7 +726,7 @@ function showRules() {
       <ul>
         <li>Lempar 2 dadu, pion jalan di <b>kalender sebulan</b>. Petak 25 adalah gajian.</li>
         <li><b>Petak</b>: belanja (kartu dilema), tagihan, kejadian (musibah/rezeki), arisan, bank, warung.</li>
-        <li><b>Lewat tanggal 25</b>: gaji masuk, lalu yang dipotong hanya biaya hidup tetap (Rp6,4 jt, sama untuk semua pemain), bunga pinjol, dan cicilan barang. Tidak ada tagihan wajib otomatis dan tidak ada pilihan gaya hidup.</li>
+        <li><b>Lewat tanggal 25</b>: gaji masuk, lalu yang dipotong hanya biaya hidup (sesuai pilihan awalmu: tempat tinggal + transportasi + makan), bunga pinjol, dan cicilan barang. Tidak ada tagihan wajib otomatis.</li>
         <li><b>Semua mulai sama</b>: uang awal Rp2 jt, gaji Rp6,5 jt, hati 5, tanpa cicilan. Pengeluaran datang dari pilihanmu sendiri: kredit barang, pinjol, dan kartu di papan.</li>
         <li><b>Uang kurang?</b> Aset dijual otomatis 50%. Masih kurang → gagal bayar: hati −2 dan skor −Rp1 juta.</li>
         <li><b>Hati</b> 0–10. Hati habis → musibah berat, hati kembali ke 2.</li>
@@ -680,9 +751,19 @@ function showRules() {
 // ---------- event ----------
 
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-act],[data-opt],[data-loan],[data-buy],[data-kredit],[data-sell],[data-repay],[data-emote]')
+  const t = e.target.closest('[data-act],[data-opt],[data-loan],[data-buy],[data-kredit],[data-sell],[data-repay],[data-emote],[data-startup]')
   if (!t) return
   const act = t.dataset.act
+
+  if (t.dataset.startup) {
+    const [cat, id] = t.dataset.startup.split('|')
+    const d = S.startupDraft
+    if (!d) return
+    const cur = d.queue[d.index]
+    d.picks[cur] = { ...(d.picks[cur] || {}), [cat]: id }
+    render()
+    return
+  }
 
   if (act === 'sound') { toggleSound(); render(); return }
   if (act === 'onboard-done') { markOnboarded(); closeModal(); render(); scheduleBots(500); return }
@@ -703,6 +784,15 @@ document.addEventListener('click', (e) => {
 
   if (act === 'solo') { stopBots(); S.screen = 'solo'; return render() }
   if (act === 'solo-start') return startSolo()
+  if (act === 'startup-next') {
+    const d = S.startupDraft
+    if (!d) return
+    const cur = d.queue[d.index]
+    const picks = d.picks[cur] || {}
+    if (!STARTUP_CATS.every(([c]) => picks[c])) return toast('Pilih ketiganya dulu.')
+    if (d.index + 1 < d.queue.length) { d.index += 1; render(); return }
+    return finishStartup()
+  }
   if (act === 'online') { S.screen = 'online'; S.joinCode = ''; S.error = ''; return render() }
   if (act === 'do-create') return doCreate()
   if (act === 'do-join') return doJoin()
@@ -746,12 +836,9 @@ document.addEventListener('click', (e) => {
       name: (p.name || '').trim() || 'Pemain ' + (i + 1)
     }))
     S.players = players
-    S.game = setup({ players, seed: S.seed, maxMonths: S.maxMonths, brutal: S.brutal })
-    S.seenLog = 0
-    S.screen = 'game'
-    save()
+    S.startupDraft = { queue: players.map((p) => p.id), index: 0, picks: {} }
+    S.screen = 'startup'
     render()
-    if (!isOnboarded()) return openModal(onboardHTML())
     return
   }
 
@@ -1253,6 +1340,13 @@ function renderSolo() {
 }
 
 const BOT_NAMES = ['Bot Ani', 'Bot Budi', 'Bot Cici', 'Bot Dodi']
+// Pilihan awal bot di Solo vs AI: biar tidak semua seragam seperti pemain.
+const BOT_STARTUP = [
+  { tempat_tinggal: 'st_kost', transportasi: 'tr_ojol', makan: 'mk_warteg' },
+  { tempat_tinggal: 'st_kontrakan', transportasi: 'tr_motor_bekas', makan: 'mk_warteg' },
+  { tempat_tinggal: 'st_numpang', transportasi: 'tr_sepeda', makan: 'mk_masak' },
+  { tempat_tinggal: 'st_kost', transportasi: 'tr_motor_bekas', makan: 'mk_warteg' }
+]
 
 function startSolo() {
   const name = (document.getElementById('sname')?.value || '').trim() || 'Kamu'
@@ -1263,7 +1357,7 @@ function startSolo() {
   S.solo = { name, bots: n, level, months, brutal }
   try { localStorage.setItem('tt.name', name) } catch { /* privat */ }
 
-  const players = [{ id: 'p0', name }, ...BOT_NAMES.slice(0, n).map((bn, i) => ({ id: 'p' + (i + 1), name: bn }))]
+  const players = [{ id: 'p0', name }, ...BOT_NAMES.slice(0, n).map((bn, i) => ({ id: 'p' + (i + 1), name: bn, startup: BOT_STARTUP[(i + 1) % BOT_STARTUP.length] }))]
   const bots = {}
   for (const b of players.slice(1)) bots[b.id] = level
 
@@ -1273,11 +1367,7 @@ function startSolo() {
   S.seed = Math.floor(Math.random() * 2 ** 31)
   S.maxMonths = months
   S.brutal = brutal
-  S.game = setup({ players, seed: S.seed, maxMonths: months, brutal })
-  S.seenLog = 0
-  S.screen = 'game'
-  save()
+  S.startupDraft = { queue: ['p0'], index: 0, picks: {} }
+  S.screen = 'startup'
   render()
-  if (!isOnboarded()) { openModal(onboardHTML()); return }
-  scheduleBots(400)
 }

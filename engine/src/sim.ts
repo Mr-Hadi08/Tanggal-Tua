@@ -1,7 +1,7 @@
 // Simulasi keseimbangan: jalankan N permainan bot, laporkan statistik.
 // node src/sim.ts [jumlahGame] [maxMonths] [level]
 
-import { setup, score } from './engine.ts'
+import { setup, score, STARTUP_CHOICES } from './engine.ts'
 import { playGame, type BotLevel } from './bot.ts'
 import { JOB_IDS } from './jobs.ts'
 
@@ -28,10 +28,19 @@ function run(games: number, maxMonths: number, level: BotLevel, seats: number) {
   const spread: number[] = []
 
   for (let g = 0; g < games; g++) {
+    // Persona pilihan awal perantau supaya dampaknya terukur (bukan acak):
+    // 0 hemat · 1 default · 2 nyaman · 3 default
+    const PERSONA = [
+      { tempat_tinggal: 'st_numpang', transportasi: 'tr_sepeda', makan: 'mk_masak' },
+      { tempat_tinggal: 'st_kost', transportasi: 'tr_ojol', makan: 'mk_warteg' },
+      { tempat_tinggal: 'st_kontrakan', transportasi: 'tr_motor_bekas', makan: 'mk_warteg' },
+      { tempat_tinggal: 'st_kost', transportasi: 'tr_ojol', makan: 'mk_warteg' }
+    ]
     const players = Array.from({ length: seats }, (_, i) => ({
       id: `p${i}`,
       name: `P${i}`,
-      jobId: JOB_IDS[(g + i) % JOB_IDS.length]
+      jobId: JOB_IDS[(g + i) % JOB_IDS.length],
+      startup: PERSONA[(g + i) % PERSONA.length]
     }))
     const s = playGame(setup({ players, seed: g * 7919 + 13, maxMonths }), level)
     if (s.phase !== 'GAME_END') continue

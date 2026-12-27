@@ -29,19 +29,14 @@ export type CardKind =
   | 'pinjol'
   | 'kebijakan'
 
-export type EffectKind = 'money' | 'heart' | 'move' | 'debt' | 'asset' | 'credit'
-
 export interface Effect {
   kind: EffectKind
   value: number
-  /** Untuk kind 'asset' / 'credit': barang yang didapat. */
   asset?: AssetId
-  /**
-   * Hanya berlaku untuk pemain yang memiliki SALAH SATU barang ini.
-   * Dipakai kartu kebijakan pemerintah (mis. pajak kendaraan hanya kena pemilik motor).
-   */
   needsAsset?: AssetId[]
 }
+
+export type EffectKind = 'money' | 'heart' | 'move' | 'debt' | 'asset' | 'credit'
 
 export interface CardOption {
   label: string
@@ -55,12 +50,10 @@ export interface Card {
   text?: string
   effects?: Effect[]
   options?: CardOption[]
-  /** Kartu hanya ikut diundi kalau pemain memiliki aset ini. */
   requires?: AssetId
   art?: string
 }
 
-/** Pekerjaan hanya penanda peran: semua pemain mulai dengan modal & gaji sama. */
 export interface Job {
   id: string
   name: string
@@ -74,15 +67,27 @@ export interface Loan {
   rate: number
 }
 
-/** Cicilan barang (kredit): sisa yang harus dibayar tiap gajian. */
 export interface Installment {
   asset: AssetId
   monthly: number
   monthsLeft: number
-  /** Sisa total yang belum dibayar (pokok + bunga). */
   remaining: number
 }
 
+export type StartupCategory = 'tempat_tinggal' | 'transportasi' | 'makan'
+
+/** Satu pilihan awal perantau: tempat tinggal, transportasi, makan & biaya hidup. */
+export interface StartupChoice {
+  category: StartupCategory
+  id: string
+  label: string
+  money: number    // potongan modal awal saat memilih (DP / belanja awal)
+  monthly: number  // tambahan biaya hidup per gajian (negatif = lebih hemat)
+  heart: number    // efek hati
+  text: string
+}
+
+/** Pekerjaan hanya penanda peran: semua pemain mulai dengan modal & gaji sama. */
 export interface PlayerState {
   id: string
   name: string
@@ -95,10 +100,13 @@ export interface PlayerState {
   assets: AssetId[]
   loans: Loan[]
   installments: Installment[]
-  /** Denda telat cicilan yang menumpuk, dibayar di gajian berikutnya. */
   lateFees?: number
   arisanPaid: number
   doublesUsed: number
+  /** Biaya hidup bulanan pemain ini: biaya dasar + pilihan awal. */
+  livingCost: number
+  /** ID opsi pilihan awal yang dipakai (tempat tinggal, transportasi, makan). */
+  startupChoices: string[]
 }
 
 export interface LogEntry {
@@ -107,11 +115,7 @@ export interface LogEntry {
   text: string
 }
 
-export type Phase =
-  | 'AWAIT_ROLL'
-  | 'AWAIT_CARD'
-  | 'AWAIT_ACTION'
-  | 'GAME_END'
+export type Phase = 'AWAIT_ROLL' | 'AWAIT_CARD' | 'AWAIT_ACTION' | 'GAME_END'
 
 export interface PendingCard {
   cardId: string
@@ -131,10 +135,6 @@ export interface GameState {
   month: number
   maxMonths: number
   brutal: boolean
-  /**
-   * Kartu kebijakan pemerintah untuk tiap gajian, diundi saat setup:
-   * indeks 0 = gajian pertama setiap pemain, indeks 1 = gajian kedua, dst.
-   */
   policies: string[]
   log: LogEntry[]
   lastEvent: string

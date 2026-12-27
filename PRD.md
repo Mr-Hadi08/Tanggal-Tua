@@ -3,7 +3,7 @@
 
 | | |
 |---|---|
-| **Versi** | 1.4 (27 Des 2026: gaya hidup dihapus total, + 7 kartu dilema sehari-hari, 108 kartu) |
+| **Versi** | 1.6 (27 Des 2026: pilihan awal perantau — tempat tinggal, transportasi, makan; biaya hidup per pemain) |
 | **Tanggal** | 25 Desember 2026 |
 | **Pemilik produk** | Hadi |
 | **Disusun oleh** | MausBot (Hadi), Chief of Staff |
@@ -165,7 +165,9 @@ Seperti Monopoli: **semua pemain mulai dengan modal dan gaji yang sama**, tanpa 
 
 Pekerjaan (Guru, Karyawan, Ojek Online, Pedagang, ASN) hanya **penanda peran** — tidak lagi menentukan gaji atau biaya hidup dan tidak bisa diganti. Tidak ada "tagihan wajib" atau "cicilan rutin" otomatis: dua baris itu dulu ada karena salah rancang (semua orang justru defisit Rp600 rb tiap gajian) dan sudah dihapus. Pengeluaran lahir dari **pilihan pemain sendiri**: gaya hidup, kredit barang, pinjol, dan kartu yang diambil di papan.
 
-### 9.2b Gaya Hidup — pilihan, bukan tagihan
+### 9.2b Gaya Hidup — pilihan, bukan tagihan (USANG sejak 26–27 Des 2026)
+
+> **Diganti dua tahap:** 26 Des 2026 pilihan Hemat/Wajar/Sultan dihapus (biaya hidup tetap Wajar 6,4 jt), lalu 27 Des 2026 diganti **pilihan awal perantau (v1.6)**: tempat tinggal, transportasi, makan — tiap opsi memotong modal, menambah biaya hidup per gajian, dan sebagian mengubah hati. Rentang 4,9–7,3 jt; default kost + ojol + warteg = 6,4 jt. Data: `STARTUP_CHOICES`, `LIVING_BASE` di `engine/src/cards.ts`; `p.livingCost` per pemain; `monthlyBill(month, brutal, living)`. Teks di bawah ini hanya arsip.
 
 Tiap gajian, satu-satunya potongan rutin adalah gaya hidup yang dipilih pemain. Bisa diganti kapan saja saat giliran (aksi bebas, intent `set_lifestyle`); di awal permainan semua memakai Wajar.
 

@@ -14,9 +14,10 @@ import type {
   GameState,
   Intent,
   PlayerState,
-  Result
+  Result,
+  StartupCategory
 } from './types.ts'
-import { PINJOL_RATES, deck } from './cards.ts'
+import { PINJOL_RATES, deck, STARTUP_CHOICES, LIVING_BASE } from './cards.ts'
 import { JOBS, jobById } from './jobs.ts'
 import { BOARD_SIZE, tileAt, tileDate } from './board.ts'
 import { ASSET_BY_ID, ASSET_PRICES, ASSETS, assetName, creditPlan } from './assets.ts'
@@ -44,9 +45,31 @@ export const HEART_VALUE = 200_000
 export const FAIL_PENALTY = 1_000_000
 
 export { ASSET_PRICES, ASSET_BY_ID, ASSETS } from './assets.ts'
+export { STARTUP_CHOICES, LIVING_BASE } from './cards.ts'
+
+/** Pilihan awal bawaan kalau pemain tidak memilih: kost + ojol + warteg. */
+export const DEFAULT_STARTUP: Record<StartupCategory, string> = {
+  tempat_tinggal: 'st_kost',
+  transportasi: 'tr_ojol',
+  makan: 'mk_warteg'
+}
+
+/** Opsi pilihan awal berdasarkan id. */
+export function startupOption(id: string) {
+  for (const list of Object.values(STARTUP_CHOICES)) {
+    const opt = list.find((c) => c.id === id)
+    if (opt) return opt
+  }
+  return null
+}
 
 export interface SetupOptions {
-  players: { id: string; name: string; jobId?: string }[]
+  players: {
+    id: string
+    name: string
+    jobId?: string
+    startup?: Partial<Record<StartupCategory, string>>
+  }[]
   seed: number
   maxMonths?: number
   brutal?: boolean
@@ -71,12 +94,27 @@ export function setup(opts: SetupOptions): GameState {
   const order = ids.map((id) => opts.players.find((p) => p.id === id)!)
   const players: PlayerState[] = order.map((p) => {
     const job = p.jobId ? jobById(p.jobId) : JOBS[nextInt(r, JOBS.length)]
+    // Pilihan awal perantau: tempat tinggal, transportasi, makan & biaya hidup.
+    const picks = { ...DEFAULT_STARTUP, ...(p.startup ?? {}) }
+    let living = LIVING_BASE
+    let modal = job.uangAwal
+    let heart = 5
+    const chosen: string[] = []
+    for (const cat of ['tempat_tinggal', 'transportasi', 'makan'] as StartupCategory[]) {
+      const list = STARTUP_CHOICES[cat] ?? []
+      const opt = list.find((c) => c.id === picks[cat]) ?? list.find((c) => c.id === DEFAULT_STARTUP[cat])
+      if (!opt) continue
+      living += opt.monthly
+      modal -= opt.money
+      heart += opt.heart
+      chosen.push(opt.id)
+    }
     return {
       id: p.id,
       name: p.name,
       jobId: job.id,
-      money: job.uangAwal,
-      heart: 5,
+      money: Math.max(0, modal),
+      heart: Math.max(1, Math.min(HEART_MAX, heart)),
       fails: 0,
       position: 0,
       laps: 0,
@@ -84,7 +122,9 @@ export function setup(opts: SetupOptions): GameState {
       loans: [],
       installments: [],
       arisanPaid: 0,
-      doublesUsed: 0
+      doublesUsed: 0,
+      livingCost: Math.max(1_000_000, living),
+      startupChoices: chosen
     }
   })
   // Satu kartu kebijakan pemerintah per gajian, diundi sekali di awal.
@@ -323,16 +363,16 @@ function applyPolicy(s: GameState, p: PlayerState, card: Card) {
 // Potongan tiap gajian HANYA dari pilihan pemain:
 // bunga + pokok pinjol dan cicilan barang kredit — ditambah biaya hidup tetap
 // yang sama untuk semua orang.
-export function monthlyBill(month: number, brutal: boolean) {
+export function monthlyBill(month: number, brutal: boolean, living: number = LIVING_COST) {
   const inflation = brutal ? (month - 1) * BRUTAL_STEP : 0
-  return { living: LIVING_COST, inflation, total: LIVING_COST + inflation }
+  return { living, inflation, total: living + inflation }
 }
 
 function payday(s: GameState) {
   const p = currentPlayer(s)
   const job = jobById(p.jobId)
   const month = monthOf(s, p)
-  const bill = monthlyBill(month, s.brutal)
+  const bill = monthlyBill(month, s.brutal, p.livingCost ?? LIVING_COST)
   p.money += job.gaji
   log(s, p.id, `${p.name} gajian Rp${job.gaji.toLocaleString('id-ID')} (bulan ${month}).`)
 

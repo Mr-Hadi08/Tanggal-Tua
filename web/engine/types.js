@@ -29,19 +29,14 @@
             
                
 
-                                                                                 
-
                          
                   
                
-                                                            
                  
-     
-                                                                    
-                                                                                        
-     
                         
  
+
+                                                                                 
 
                              
                
@@ -55,12 +50,10 @@
                
                     
                         
-                                                                
                     
               
  
 
-/** Pekerjaan hanya penanda peran: semua pemain mulai dengan modal & gaji sama. */
                       
             
               
@@ -74,15 +67,27 @@
               
  
 
-/** Cicilan barang (kredit): sisa yang harus dibayar tiap gajian. */
                               
                 
                  
                     
-                                                       
                    
  
 
+                                                                         
+
+/** Satu pilihan awal perantau: tempat tinggal, transportasi, makan & biaya hidup. */
+                                
+                           
+            
+               
+                                                                          
+                                                                             
+                               
+              
+ 
+
+/** Pekerjaan hanya penanda peran: semua pemain mulai dengan modal & gaji sama. */
                               
             
               
@@ -95,10 +100,13 @@
                    
                
                              
-                                                                         
                    
                     
                      
+                                                                    
+                    
+                                                                                 
+                          
  
 
                            
@@ -107,11 +115,7 @@
               
  
 
-                   
-                
-                
-                  
-              
+                                                                             
 
                               
                 
@@ -131,10 +135,6 @@
                
                    
                  
-     
-                                                                     
-                                                                           
-     
                     
                  
                    

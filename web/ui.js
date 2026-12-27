@@ -97,7 +97,7 @@ export function policyText(card, p) {
 export function ecoStrip(g, p) {
   const job = jobById(p.jobId)
   const month = Math.min(g.maxMonths, p.laps + 1)
-  const bill = monthlyBill(month, g.brutal)
+  const bill = monthlyBill(month, g.brutal, p.livingCost)
   const debt = totalDebt(p)
   const bunga = p.loans.reduce((a, l) => a + Math.round((l.principal * l.rate) / 1000) * 1000, 0)
   const pokok = debt > 0 ? Math.min(200_000, debt) : 0
@@ -200,7 +200,7 @@ export function payEquation(d) {
       ${cicil ? row('Cicilan barang', '−' + rp(cicil), 'minus') : ''}
       ${polTitle ? `<div class="eqrow pol"><span>🏛️ ${esc(polTitle)}</span><b>${polMoney === 0 && polHeart === 0 ? 'tidak kena' : (polMoney < 0 ? '−' : polMoney > 0 ? '+' : '') + (polMoney ? rp(Math.abs(polMoney)) : '') + (polHeart ? (polMoney ? ' · ' : '') + (polHeart > 0 ? '+' : '−') + Math.abs(polHeart) + ' ♥' : '')}</b></div>` : ''}
       <div class="eqrow total ${sisa < 0 ? 'minus' : 'plus'}"><span>Sisa bulan ini</span><b>${sisa < 0 ? '−' : '+'}${rp(Math.abs(sisa))}</b></div>
-      <div class="eqnote">💡 Biaya hidup Rp6,4 jt itu tetap dan sama untuk semua pemain. Gaji Rp6,5 jt, jadi sisanya tipis; yang membedakan pemain adalah pinjol, kredit, dan kartu.</div>
+      <div class="eqnote">💡 Biaya hidup tergantung pilihan awalmu (tempat tinggal, transportasi, makan). Pilihan murah = sisa lebih banyak, tapi hati bisa turun.</div>
       ${polTitle ? '<div class="eqnote">🏛️ Kebijakan pemerintah — berlaku untuk semua pemain.</div>' : ''}
     </div>`
 }
@@ -213,7 +213,7 @@ export function onboardHTML() {
     <h2>Uangmu tidak akan cukup. Itu intinya.</h2>
     <div class="ob">
       <div class="obstep"><span class="obno">1</span><div><b>Satu bulan = satu putaran papan.</b><br><small>Lempar 2 dadu. Petak 25 adalah gajian: gaji masuk, potongan keluar, bulan bertambah. Tiap gajian ada <b>kebijakan pemerintah</b> yang kena semua pemain.</small></div></div>
-      <div class="obstep"><span class="obno">2</span><div><b>Biaya hidup Rp6,4 jt, gaji Rp6,5 jt.</b><br><small>Sisa ±Rp100 rb tiap gajian, sama untuk semua pemain. Yang membedakan: pinjol, kredit barang, dan kartu yang kamu ambil.</small></div></div>
+      <div class="obstep"><span class="obno">2</span><div><b>Awal: pilih hidupmu.</b><br><small>Semua mulai sebagai perantau dengan modal Rp2 jt. Sebelum lempar dadu, pilih tempat tinggal, transportasi, dan makan. Pilihan mahal menaikkan hati tapi menipiskan sisa; pilihan hemat sebaliknya.</small></div></div>
       <div class="obstep"><span class="obno">3</span><div><b>Menang bukan yang paling kaya.</b><br><small>Skor = uang + aset − sisa cicilan − hutang + hati×Rp200.000 − gagal bayar×Rp1 jt. Hati habis = musibah berat.</small></div></div>
     </div>
     <button class="btn btn-primary btn-block" data-act="onboard-done" style="margin-top:14px">Mengerti, mulai</button>
