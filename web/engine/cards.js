@@ -164,7 +164,7 @@ const dilema         = [
     { label: 'Ikut', effects: [m(-100_000), h(1)] },
     { label: 'Denda tidak hadir', effects: [m(-200_000)] }),
   dl('dil_paket_kosong', 'Paket COD tiba, isinya kosong',
-    { label: 'Ajak penjual ngobrol', effects: [h(-1)] },
+    { label: 'Ribut sampai dapat refund', effects: [m(100_000), h(-2)] },
     { label: 'Lupakan saja', effects: [h(-1)] }),
 ]
 
