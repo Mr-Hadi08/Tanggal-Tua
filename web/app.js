@@ -53,6 +53,7 @@ let S = {
   lastPayday: null,     // {id, gaji, basic, routine, bunga, total}
   dice: null,           // {a,b,total}
   error: '',
+  emoteOpen: false,     // panel reaksi emote terbuka
   net: null,            // { code, seat, token, name, es }
   joinCode: '',
   joinName: '',
@@ -286,6 +287,8 @@ function renderGame() {
       <button class="btn btn-ghost" data-act="wallet">Dompet</button>
     </div>` : ''
 
+  // Reaksi hanya berguna kalau ada pemain lain yang bisa menjawab: di Solo vs AI bot tidak pernah membalas.
+  const canEmote = !S.bots
   const emotes = ['😱', '😂', '💸', '🙏', '😭', '👏'].map((e) =>
     `<button class="emote-btn" data-emote="${e}" aria-label="Emote ${e}">${e}</button>`
   ).join('')
@@ -320,11 +323,14 @@ function renderGame() {
       <div class="players">${others}</div>
 
       <div>
-        <div class="row spread" style="margin-bottom:6px">
-          <b style="font-size:.9rem">Catatan kejadian</b>
-          <div class="emotes">${emotes}</div>
-          ${g.pool > 0 ? `<small>Pool arisan ${rp(g.pool)}</small>` : ''}
+        <div class="loghead">
+          <b>Catatan kejadian</b>
+          <div class="logtools">
+            ${g.pool > 0 ? `<small class="poolp">Pool arisan ${rp(g.pool)}</small>` : ''}
+            ${canEmote ? `<button class="emote-toggle" data-act="emote-tray" aria-expanded="${S.emoteOpen ? 'true' : 'false'}" aria-controls="emoteTray">😊 Reaksi</button>` : ''}
+          </div>
         </div>
+        ${canEmote && S.emoteOpen ? `<div class="emotes" id="emoteTray">${emotes}</div>` : ''}
         <div class="log" id="log"><ul>${logLines}</ul></div>
       </div>
     </div>
@@ -682,8 +688,11 @@ document.addEventListener('click', (e) => {
   if (act === 'onboard-done') { markOnboarded(); closeModal(); render(); scheduleBots(500); return }
   if (act === 'onboard-rules') { showRules(); return }
 
+  if (act === 'emote-tray') { S.emoteOpen = !S.emoteOpen; render(); return }
+
   if (t.dataset.emote) {
-    if (S.net) { netEmote(t.dataset.emote); return }
+    S.emoteOpen = false
+    if (S.net) { netEmote(t.dataset.emote); render(); return }
     const g = S.game
     if (g) {
       g.log.push({ turn: g.turn, playerId: g.players[g.current].id, text: `${g.players[g.current].name} ${t.dataset.emote}` })

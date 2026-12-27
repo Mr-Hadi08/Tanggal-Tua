@@ -78,6 +78,7 @@ node tools\build.mjs
   - Papan ramah HP: label pendek (Dilema, Tagihan, Kejadian…), turun baris di titik wajar, ikon tidak menimpa angka; legenda ikon.
   - Efek suara WebAudio tanpa berkas (dadu, koin, baik/buruk, menang), tombol 🔊/🔇, animasi ringan yang menghormati pengaturan kurangi gerakan.
   - Kartu bagikan hasil 9:16 (1080×1920 PNG) dari layar hasil: juara, peringkat, pita ringkasan (gagal bayar, barang dimiliki, hutang), gelar.
+  - **Reaksi emote dirapikan (27 Des 2026):** enam tombol emote tidak lagi berjejer di kepala "Catatan kejadian" — ada tombol "😊 Reaksi" yang membuka panel 6 emote; judul tetap satu baris. Di mode Solo vs AI tombol reaksi disembunyikan karena bot tidak pernah membalas.
 
 ## Berikutnya
 

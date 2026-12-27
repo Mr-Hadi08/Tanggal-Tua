@@ -119,7 +119,7 @@ Umur minimum 13+.
 | 12 | Efek suara | ±15 | dadu, kartu, gajian, pinjol, menang |
 | 13 | Musik latar | 2–3 track | loop ringan, bisa dimatikan |
 | 14 | Tutorial | 1 alur | 8 langkah interaktif |
-| 15 | Emote | 6 | 😱 😂 💸 🙏 😭 👏 |
+| 15 | Emote | 6 | (panel buka-tutup lewat tombol "😊 Reaksi" di kepala Catatan kejadian; disembunyikan di Solo vs AI)  😱 😂 💸 🙏 😭 👏 |
 
 Target isi penuh: 30 tagihan, 20 musibah, 20 rezeki, 25 dilema, 12 arisan, 10 pinjol, 12 kebijakan. Versi sekarang **101 kartu** (94 kartu papan + 7 kebijakan pemerintah) — cukup untuk playtest, ditambah bertahap.
 
