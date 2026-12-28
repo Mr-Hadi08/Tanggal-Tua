@@ -219,37 +219,52 @@ function heavyMusibah(s: GameState, p: PlayerState) {
   log(s, p.id, `${p.name} kehabisan hati — musibah berat: hilang Rp${(before - p.money).toLocaleString('id-ID')}.`)
 }
 
-function payMoney(s: GameState, p: PlayerState, amount: number) {
+export function payMoney(s: GameState, p: PlayerState, amount: number): number {
   if (amount >= 0) {
     p.money += amount
-    return
+    return 0
   }
   const need = -amount
   if (p.money >= need) {
     p.money -= need
-    return
+    return 0
   }
   // Kekurangan: jual aset 50%, lalu gagal bayar (hati -2).
-  let short = need - p.money
+  // Yang dibayar hanya sebesar kekurangan; sisa hasil jual tetap jadi milik pemain.
+  const owed = need - p.money
   p.money = 0
+  let raised = 0
   // Jual yang termurah dulu supaya kerugian sesedikit mungkin.
-  const order = [...p.assets].sort((a, b) => ASSET_PRICES[a] - ASSET_PRICES[b])
+  const order = [...p.assets].sort((x, y) => ASSET_PRICES[x] - ASSET_PRICES[y])
   for (const id of order) {
-    if (short <= 0) break
+    if (raised >= owed) break
     const idx = p.assets.indexOf(id)
     if (idx >= 0) {
       const cash = Math.floor(ASSET_PRICES[id] / 2)
       p.assets.splice(idx, 1)
-      p.money += cash
-      log(s, p.id, `${p.name} menjual ${assetName(id)} (Rp${cash.toLocaleString('id-ID')}) untuk menutup tagihan.`)
       const inst = p.installments.find((x) => x.asset === id)
       if (inst) {
+        // Sama seperti jual manual: sisa kredit barang itu dipotong dari hasil
+        // jual. Tanpa ini, kredit -> 1 cicilan -> biarkan tagihan menjualnya
+        // berarti untung dari bunga yang belum dibayar.
         p.installments = p.installments.filter((x) => x !== inst)
+        const net = cash - inst.remaining
+        if (net > 0) {
+          raised += net
+          log(s, p.id, `${p.name} menjual ${assetName(id)} (Rp${cash.toLocaleString('id-ID')}) — Rp${inst.remaining.toLocaleString('id-ID')} dipakai melunasi sisa kredit.`)
+        } else {
+          log(s, p.id, `${p.name} menjual ${assetName(id)} (Rp${cash.toLocaleString('id-ID')}) — seluruhnya habis melunasi sisa kredit Rp${inst.remaining.toLocaleString('id-ID')}.`)
+        }
         log(s, p.id, `Cicilan ${assetName(id)} dihentikan — barangnya sudah terjual.`)
+      } else {
+        raised += cash
+        log(s, p.id, `${p.name} menjual ${assetName(id)} (Rp${cash.toLocaleString('id-ID')}) untuk menutup tagihan.`)
       }
-      short = Math.max(0, short - cash)
     }
   }
+  const used = Math.min(raised, owed)
+  p.money = raised - used
+  const short = owed - used
   if (short > 0) {
     p.money -= short // tercatat minus, tertutup di gajian berikutnya
     p.fails += 1
@@ -257,6 +272,7 @@ function payMoney(s: GameState, p: PlayerState, amount: number) {
     log(s, p.id, `${p.name} gagal bayar Rp${short.toLocaleString('id-ID')}. Hati -2.`)
     if (p.heart <= 0) heavyMusibah(s, p)
   }
+  return short
 }
 
 function addHeart(s: GameState, p: PlayerState, delta: number) {
@@ -368,10 +384,11 @@ export function monthlyBill(month: number, brutal: boolean, living: number = LIV
   return { living, inflation, total: living + inflation }
 }
 
-function payday(s: GameState) {
+function payday(s: GameState): boolean {
   const p = currentPlayer(s)
   const job = jobById(p.jobId)
-  const month = monthOf(s, p)
+  // Gajian adalah penutup bulan yang baru saja selesai: lap 1 = bulan 1.
+  const month = Math.max(1, p.laps)
   const bill = monthlyBill(month, s.brutal, p.livingCost ?? LIVING_COST)
   p.money += job.gaji
   log(s, p.id, `${p.name} gajian Rp${job.gaji.toLocaleString('id-ID')} (bulan ${month}).`)
@@ -412,12 +429,13 @@ function payday(s: GameState) {
       continue
     }
     const due = Math.min(inst.monthly, inst.remaining)
-    // Cicilan tidak tertutup = telat: dendanya masuk gajian berikutnya.
-    if (p.money < due) {
+    // Denda telat dihitung SETELAH aset dijual paksa: kalau hasil jual menutup
+    // cicilannya, tidak ada denda. Denda hanya untuk kekurangan yang nyata.
+    const short = payMoney(s, p, -due)
+    if (short > 0) {
       p.lateFees = (p.lateFees ?? 0) + LATE_FEE
       log(s, p.id, `Cicilan ${assetName(inst.asset)} belum tertutup — denda telat Rp${LATE_FEE.toLocaleString('id-ID')} masuk gajian berikutnya.`)
     }
-    payMoney(s, p, -due)
     if (!p.assets.includes(inst.asset)) continue
     inst.remaining -= due
     inst.monthsLeft -= 1
@@ -434,7 +452,9 @@ function payday(s: GameState) {
       s.phase = 'GAME_END'
       log(s, p.id, 'Semua pemain selesai. Permainan berakhir.')
     }
+    return true
   }
+  return false
 }
 
 // ---------- petak ----------
@@ -575,12 +595,18 @@ export function applyIntent(state: GameState, playerId: string, intent: Intent):
       const passedStart = p.position + steps >= BOARD_SIZE
       p.position = (p.position + steps) % BOARD_SIZE
       log(s, p.id, `${p.name} melempar ${a}+${b} = ${steps}.`)
+      let finished = false
       if (passedStart) {
         p.laps += 1
         log(s, p.id, `${p.name} melewati Tanggal 25.`)
-        payday(s)
+        finished = payday(s)
       }
-      if (s.phase !== 'GAME_END') resolveTile(s)
+      if (s.phase !== 'GAME_END') {
+        // Gajian terakhir = bulan pemain itu habis: petak tidak diproses lagi
+        // (tidak ada tagihan sesudah garis akhir) dan giliran langsung pindah.
+        if (finished) nextTurn(s)
+        else resolveTile(s)
+      }
       return { ok: true, state: s }
     }
     case 'choose_option': {
