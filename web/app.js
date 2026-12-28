@@ -16,7 +16,9 @@ import {
   MAX_LOANS,
   ARISAN_TARGET,
   STARTUP_CHOICES,
-  LIVING_BASE
+  LIVING_BASE,
+  allowedOptions,
+  scaleLiving
 } from './engine/engine.js'
 import { BOARD, TILE_LABELS, tileDate } from './engine/board.js'
 import { creditPlan } from './engine/assets.js'
@@ -190,11 +192,13 @@ function monthLabel(g) {
 }
 
 function renderSetup() {
+  const jobOpts = (cur) => JOBS.map((j) => `<option value="${j.id}" ${cur === j.id ? 'selected' : ''}>${esc(j.name)} — ${rpShort(j.gaji)}${j.variable ? ' ±' : ''}</option>`).join('')
   const seats = S.players.map((p, i) => `
     <div class="seat">
       <label>
         <input value="${esc(p.name)}" data-name="${i}" maxlength="16" aria-label="Nama pemain ${i + 1}" placeholder="Nama pemain ${i + 1}">
       </label>
+      <select data-job="${i}" aria-label="Pekerjaan pemain ${i + 1}" style="margin-top:6px">${jobOpts(p.jobId)}</select>
       <span class="pion" style="background:${COLORS[i]}">${i + 1}</span>
     </div>`).join('')
 
@@ -289,6 +293,7 @@ function renderGame() {
       <button class="btn" data-act="repay" ${debt ? '' : 'disabled'}>Lunasi</button>
       <button class="btn" data-act="assets">Aset</button>
       <button class="btn btn-ghost" data-act="wallet">Dompet</button>
+      ${(p.laps >= 1 && !p.startupChanged) ? '<button class="btn btn-ghost" data-act="changestart">Ganti pilihan hidup</button>' : ''}
     </div>` : ''
 
   // Reaksi hanya berguna kalau ada pemain lain yang bisa menjawab: di Solo vs AI bot tidak pernah membalas.
@@ -421,17 +426,21 @@ function renderStartup() {
   if (!cur) return finishStartup()
   const picks = d.picks[cur.id] || {}
   const done = STARTUP_CATS.every(([c]) => picks[c])
+  const job = jobById(cur.jobId || 'karyawan')
+  const optsOf = (cat) => allowedOptions(cat, job.id)
   // Ringkasan dampak: makin banyak dipilih, makin jelas konsekuensinya.
-  const chosen = STARTUP_CATS.map(([c]) => (STARTUP_CHOICES[c] || []).find((o) => o.id === picks[c])).filter(Boolean)
-  const livingNow = LIVING_BASE + chosen.reduce((a, o) => a + o.monthly, 0)
+  const chosen = STARTUP_CATS.map(([c]) => (optsOf(c) || []).find((o) => o.id === picks[c])).filter(Boolean)
+  const livingRaw = LIVING_BASE + chosen.reduce((a, o) => a + o.monthly, 0)
+  const livingNow = scaleLiving(livingRaw, job.gaji)
   const modalNow = 2_000_000 - chosen.reduce((a, o) => a + o.money, 0)
   const heartNow = 5 + chosen.reduce((a, o) => a + o.heart, 0)
-  const sisaNow = 6_500_000 - livingNow
+  const sisaNow = job.gaji - livingNow
   const summary = chosen.length === 0 ? '' : '<div class="card" style="border-left:5px solid var(--biru)">' +
-    '<b>Kalau pilih ini:</b><br><small>Modal tersisa <b>' + rp(modalNow) + '</b> · biaya hidup <b>' + rp(livingNow) + '/bln</b> · sisa per gajian <b style="' + (sisaNow < 0 ? 'color:var(--merah)' : '') + '">' + rp(sisaNow) + '</b> · hati <b>' + heartNow + '</b>' +
+    '<b>Kalau pilih ini:</b><br><small>Modal tersisa <b>' + rp(modalNow) + '</b> · biaya hidup <b>' + rp(livingNow) + '/bln</b> · gaji <b>' + rp(job.gaji) + '</b> · sisa per gajian <b style="' + (sisaNow < 0 ? 'color:var(--merah)' : '') + '">' + rp(sisaNow) + '</b> · hati <b>' + heartNow + '</b>' +
+    (job.variable ? ' · penghasilan tidak tetap (' + rpShort(job.variable.min) + '–' + rpShort(job.variable.max) + ')' : '') +
     (sisaNow < 0 ? '<br><b style="color:var(--merah)">Defisit — tiap gajian kamu nombok.</b>' : '') + '</small></div>'
   const blocks = STARTUP_CATS.map(([cat, label, icon]) => {
-    const opts = (STARTUP_CHOICES[cat] || []).map((o) => {
+    const opts = optsOf(cat).map((o) => {
       const on = picks[cat] === o.id
       const bits = []
       if (o.money) bits.push('DP ' + rpShort(o.money))
@@ -451,8 +460,8 @@ function renderStartup() {
       <button class="btn btn-ghost" data-act="home">Batal</button>
     </div>
     <div class="stack-lg">
-      <div class="card"><b>${esc(cur.name)}</b> — perantau dengan modal Rp2.000.000.<br>
-      <small>Tentukan tempat tinggal, transportasi, dan makan. Tiap pilihan memotong uang awal, menambah biaya hidup tiap gajian, dan sebagian mengubah hati.</small></div>
+      <div class="card"><b>${esc(cur.name)}</b> — ${esc(job.name)} (gaji ${rp(job.gaji)}${job.variable ? ', tidak tetap' : ''}) · perantau dengan modal Rp2.000.000.<br>
+      <small>Tentukan tempat tinggal, transportasi, dan makan. Tiap pilihan memotong uang awal, menambah biaya hidup tiap gajian, dan sebagian mengubah hati.${job.id === 'ojol' ? ' Ojol wajib pakai motor — tidak bisa sepeda.' : ''}</small></div>
       ${summary}
       ${blocks}
       <button class="btn btn-primary btn-block" data-act="startup-next" ${done ? '' : 'disabled'}>${d.index + 1 < d.queue.length ? 'Lanjut — pemain berikutnya' : 'Mulai permainan'}</button>
@@ -462,7 +471,7 @@ function renderStartup() {
 function finishStartup() {
   const d = S.startupDraft
   if (!d) return
-  const players = S.players.map((p) => ({ id: p.id, name: p.name, startup: d.picks[p.id] || p.startup || undefined }))
+  const players = S.players.map((p) => ({ id: p.id, name: p.name, jobId: p.jobId || undefined, startup: d.picks[p.id] || p.startup || undefined }))
   S.game = setup({ players, seed: S.seed, maxMonths: S.maxMonths, brutal: S.brutal })
   S.players = players
   S.startupDraft = null
@@ -609,6 +618,49 @@ function chooseOption(i) {
   }
 }
 
+function showChangeStartup() {
+  const g = S.game
+  const p = meOf(g)
+  const cur = p.startupChoices || []
+  const draft = S.chstartDraft || {}
+  const cats = [
+    ['tempat_tinggal', 'Tempat tinggal', '🏠'],
+    ['transportasi', 'Transportasi', '🛵'],
+    ['makan', 'Makan', '🍚']
+  ]
+  const labelOf = (id) => { for (const list of Object.values(STARTUP_CHOICES)) { const o = list.find((c) => c.id === id); if (o) return o.label } return id }
+  const blocks = cats.map(([cat, label, icon]) => {
+    const curId = cur.find((id) => allowedOptions(cat, p.jobId).some((o) => o.id === id)) ?? cur.find((id) => (STARTUP_CHOICES[cat] || []).some((o) => o.id === id))
+    const sel = draft[cat] ?? curId
+    const opts = allowedOptions(cat, p.jobId).map((o) => {
+      const on = sel === o.id
+      const bits = []
+      if (o.monthly) bits.push((o.monthly > 0 ? '+' : '−') + rpShort(Math.abs(o.monthly)) + '/bln')
+      if (o.heart) bits.push('hati ' + (o.heart > 0 ? '+' : '−') + Math.abs(o.heart))
+      return `<button class="card row spread" data-chstart="${cat}|${o.id}" style="text-align:left;width:100%;gap:8px;${on ? 'border:2px solid var(--biru);background:var(--paper)' : ''}">
+        <span><b>${esc(o.label)}</b>${o.id === curId ? ' <small>(sekarang)</small>' : ''}<br><small>${esc(o.text || '')}</small></span>
+        <small style="text-align:right;white-space:nowrap">${esc(bits.join(' · '))}</small>
+      </button>`
+    }).join('')
+    return `<div class="stack" style="gap:6px"><b style="font-size:.9rem">${icon} ${esc(label)}</b>${opts}</div>`
+  }).join('')
+  // Hitung dampak pilihan yang sedang di-draft.
+  const pickedNow = cats.map(([cat]) => draft[cat] ?? cur.find((id) => allowedOptions(cat, p.jobId).some((o) => o.id === id)) ?? cur.find((id) => (STARTUP_CHOICES[cat] || []).some((o) => o.id === id)))
+  const allNow = pickedNow.map((id) => { for (const list of Object.values(STARTUP_CHOICES)) { const o = list.find((c) => c.id === id); if (o) return o } return null }).filter(Boolean)
+  const livingNow = scaleLiving(LIVING_BASE + allNow.reduce((a, o) => a + o.monthly, 0), jobById(p.jobId).gaji)
+  const job = jobById(p.jobId)
+  const sisaNow = job.gaji - livingNow
+  openModal(`
+    <span class="kind">Ganti pilihan hidup · sekali saja</span>
+    <h2>Sudah masuk bulan ke-2 — pilihanmu terasa?</h2>
+    <p><small>Biaya pindah Rp200.000. Pilih baru, atau tutup saja kalau mau tetap. Setelah ini tidak bisa ganti lagi.</small></p>
+    <div class="card" style="border-left:5px solid var(--biru)"><small>Biaya hidup <b>${rp(livingNow)}/bln</b> · gaji <b>${rp(job.gaji)}</b> · sisa per gajian <b style="${sisaNow < 0 ? 'color:var(--merah)' : ''}">${rp(sisaNow)}</b></small></div>
+    ${blocks}
+    <button class="btn btn-primary btn-block" data-act="chstart-save" style="margin-top:12px">Pindah sekarang (Rp200.000)</button>
+    <button class="btn btn-ghost btn-block" data-act="chstart-cancel" style="margin-top:8px">Tetap seperti sekarang</button>
+  `)
+}
+
 function showWallet() {
   const g = S.game
   const p = meOf(g)
@@ -635,8 +687,9 @@ function showWallet() {
       <hr style="border:0;border-top:1.5px solid var(--line);width:100%">
       <div><b style="font-size:.86rem">Biaya hidup bulan ini</b>
         <div class="row spread" style="font-size:.86rem;margin-top:4px"><span>Biaya hidup</span><b>−${rp(bill.total)}</b></div>
-        <div class="row spread" style="font-size:.86rem"><span>Gaji</span><b>+${rp(job.gaji)}</b></div>
-        <div class="row spread" style="font-size:.86rem"><span>Sisa sebelum kartu</span><b>${rp(job.gaji - bill.total)}</b></div>
+        ${job.operasional ? `<div class="row spread" style="font-size:.86rem"><span>Bensin &amp; servis motor</span><b>−${rp(job.operasional)}</b></div>` : ''}
+        <div class="row spread" style="font-size:.86rem"><span>Gaji</span><b>+${rp(job.gaji)}${job.variable ? ' (' + rpShort(job.variable.min) + '–' + rpShort(job.variable.max) + ', tidak tetap)' : ''}</b></div>
+        <div class="row spread" style="font-size:.86rem"><span>Sisa sebelum kartu</span><b>${rp(job.gaji - bill.total - (job.operasional || 0))}</b></div>
         <small>Pilihan awalmu: ${(p.startupChoices || []).map((id) => { for (const list of Object.values(STARTUP_CHOICES)) { const o = list.find((c) => c.id === id); if (o) return o.label } return id }).join(', ') || 'bawaan'}${bill.inflation ? ' · inflasi ' + rp(bill.inflation) : ''}</small>
       </div>
       <hr style="border:0;border-top:1.5px solid var(--line);width:100%">
@@ -727,7 +780,7 @@ function showRules() {
         <li>Lempar 2 dadu, pion jalan di <b>kalender sebulan</b>. Petak 25 adalah gajian.</li>
         <li><b>Petak</b>: belanja (kartu dilema), tagihan, kejadian (musibah/rezeki), arisan, bank, warung.</li>
         <li><b>Lewat tanggal 25</b>: gaji masuk, lalu yang dipotong hanya biaya hidup (sesuai pilihan awalmu: tempat tinggal + transportasi + makan), bunga pinjol, dan cicilan barang. Tidak ada tagihan wajib otomatis.</li>
-        <li><b>Semua mulai sama</b>: uang awal Rp2 jt, gaji Rp6,5 jt, hati 5, tanpa cicilan. Pengeluaran datang dari pilihanmu sendiri: kredit barang, pinjol, dan kartu di papan.</li>
+        <li><b>Tiap profesi beda penghasilan</b>: ASN Rp7,6 jt · karyawan Rp6,5 jt · guru PNS Rp5,8 jt / PPPK &amp; swasta Rp4,6 jt / honorer Rp1,8 jt · ojol Rp4,6–8,4 jt tidak tetap, potong bensin &amp; servis Rp450rb · pedagang Rp4,5–8,5 jt tidak tetap. Semua mulai dengan uang Rp2 jt, hati 5, tanpa cicilan — modalnya sama, penghasilannya tidak.</li>
         <li><b>Uang kurang?</b> Aset dijual otomatis 50%. Masih kurang → gagal bayar: hati −2 dan skor −Rp1 juta.</li>
         <li><b>Hati</b> 0–10. Hati habis → musibah berat, hati kembali ke 2.</li>
         <li><b>Pinjol</b> maksimal 2 aktif, bunga 8–15% per bulan.</li>
@@ -738,6 +791,7 @@ function showRules() {
       </ul>
       <h3>Tips</h3>
       <ul>
+        <li>Transportasi mengikuti profesi: ojol wajib motor (tidak bisa sepeda). Mulai bulan ke-2 kamu boleh <b>ganti pilihan hidup sekali</b> (biaya pindah Rp200rb) — atau tetap.</li>
         <li>Sisa rutin cuma ±Rp100rb tiap gajian. Yang menaikkan skor: hati yang dijaga dan aset yang tidak dicicil.</li>
         <li>Kredit itu mahal: sepeda Rp1,5 jt kalau dicicil 12 bulan jadi ±Rp1,79 jt. Beli tunai kalau bisa.</li>
         <li>Satu poin hati = Rp200.000 di skor. Hati habis = musibah berat Rp1 jt.</li>
@@ -751,9 +805,23 @@ function showRules() {
 // ---------- event ----------
 
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-act],[data-opt],[data-loan],[data-buy],[data-kredit],[data-sell],[data-repay],[data-emote],[data-startup]')
+  const t = e.target.closest('[data-act],[data-opt],[data-loan],[data-buy],[data-kredit],[data-sell],[data-repay],[data-emote],[data-startup],[data-chstart]')
   if (!t) return
   const act = t.dataset.act
+
+  if (t.dataset.chstart) {
+    const [cat, id] = t.dataset.chstart.split('|')
+    S.chstartDraft = { ...(S.chstartDraft || {}), [cat]: id }
+    return showChangeStartup()
+  }
+  if (act === 'chstart-save') {
+    const d = S.chstartDraft || {}
+    closeModal()
+    S.chstartDraft = null
+    if (run({ type: 'change_startup', picks: d })) render()
+    return
+  }
+  if (act === 'chstart-cancel') { S.chstartDraft = null; closeModal(); render(); return }
 
   if (t.dataset.startup) {
     const [cat, id] = t.dataset.startup.split('|')
@@ -805,7 +873,7 @@ document.addEventListener('click', (e) => {
 
   if (act === 'new') {
     stopBots(); S.bots = null
-    S.players = [{ id: 'p0', name: 'Pemain 1' }, { id: 'p1', name: 'Pemain 2' }]
+    S.players = [{ id: 'p0', name: 'Pemain 1', jobId: 'karyawan' }, { id: 'p1', name: 'Pemain 2', jobId: 'karyawan' }]
     S.seed = Math.floor(Math.random() * 2 ** 31)
     S.maxMonths = 3
     S.brutal = false
@@ -825,7 +893,7 @@ document.addEventListener('click', (e) => {
     return
   }
   if (act === 'add') {
-    S.players.push({ id: 'p' + S.players.length, name: 'Pemain ' + (S.players.length + 1) })
+    S.players.push({ id: 'p' + S.players.length, name: 'Pemain ' + (S.players.length + 1), jobId: 'karyawan' })
     return render()
   }
   if (act === 'remove') { S.players.pop(); return render() }
@@ -833,7 +901,8 @@ document.addEventListener('click', (e) => {
   if (act === 'start') {
     const players = S.players.map((p, i) => ({
       id: 'p' + i,
-      name: (p.name || '').trim() || 'Pemain ' + (i + 1)
+      name: (p.name || '').trim() || 'Pemain ' + (i + 1),
+      jobId: p.jobId || 'karyawan'
     }))
     S.players = players
     S.startupDraft = { queue: players.map((p) => p.id), index: 0, picks: {} }
@@ -864,6 +933,7 @@ document.addEventListener('click', (e) => {
     return
   }
   if (act === 'wallet') return showWallet()
+  if (act === 'changestart') return showChangeStartup()
   if (act === 'assets') return showAssets()
   if (act === 'loan') return showLoans()
   if (act === 'repay') return showRepay()
@@ -967,6 +1037,10 @@ document.addEventListener('change', (e) => {
   const el = e.target
   if (el.dataset?.act === 'months') { S.maxMonths = Number(el.value); render() }
   if (el.dataset?.act === 'brutal') { S.brutal = el.checked; render() }
+  if (el.dataset?.job !== undefined && el.dataset.job !== '') {
+    const i = Number(el.dataset.job)
+    if (S.players[i]) { S.players[i].jobId = el.value; render() }
+  }
 })
 
 // ---------- boot ----------
@@ -1303,6 +1377,7 @@ function renderSolo() {
   const optBots = [1, 2, 3, 4].map((n) => `<option value="${n}" ${so.bots === n ? 'selected' : ''}>${n} bot</option>`).join('')
   const optMonths = MONTH_OPTS
     .map(([v, l]) => `<option value="${v}" ${so.months === Number(v) ? 'selected' : ''}>${l}</option>`).join('')
+  const optJob = JOBS.map((j) => `<option value="${j.id}" ${(so.jobId || 'karyawan') === j.id ? 'selected' : ''}>${esc(j.name)} — ${rpShort(j.gaji)}${j.variable ? ' (tidak tetap)' : ''}</option>`).join('')
   let savedName = so.name
   try { savedName = savedName || localStorage.getItem('tt.name') || '' } catch { /* privat */ }
 
@@ -1322,6 +1397,10 @@ function renderSolo() {
           <select id="sbots">${optBots}</select>
         </div>
         <div class="field">
+          <label for="sjob">Profesi kamu</label>
+          <select id="sjob">${optJob}</select>
+        </div>
+        <div class="field">
           <label for="slevel">Tingkat bot</label>
           <select id="slevel">${optLevels}</select>
         </div>
@@ -1335,7 +1414,7 @@ function renderSolo() {
         </label>
       </div>
       <button class="btn btn-primary btn-block" data-act="solo-start">Mulai lawan bot</button>
-      <small style="text-align:center">Bot main sendiri saat gilirannya. Semua mulai sama: uang Rp2 jt, gaji Rp6,5 jt, tanpa cicilan.</small>
+      <small style="text-align:center">Bot main sendiri saat gilirannya. Semua mulai sebagai perantau dengan uang Rp2 jt, tanpa cicilan — tapi gaji dan biaya hidup ikut profesi masing-masing.</small>
     </div>`
 }
 
@@ -1347,6 +1426,8 @@ const BOT_STARTUP = [
   { tempat_tinggal: 'st_numpang', transportasi: 'tr_sepeda', makan: 'mk_masak' },
   { tempat_tinggal: 'st_kost', transportasi: 'tr_motor_bekas', makan: 'mk_warteg' }
 ]
+// Profesi bot di Solo: beda-beda supaya terasa hidup.
+const BOT_JOBS = ['guru_honorer', 'pedagang', 'karyawan', 'ojol']
 
 function startSolo() {
   const name = (document.getElementById('sname')?.value || '').trim() || 'Kamu'
@@ -1354,10 +1435,15 @@ function startSolo() {
   const level = document.getElementById('slevel')?.value || 'normal'
   const months = Number(document.getElementById('smon')?.value || 3)
   const brutal = !!document.getElementById('sbrutal')?.checked
-  S.solo = { name, bots: n, level, months, brutal }
+  const jobId = document.getElementById('sjob')?.value || 'karyawan'
+  S.solo = { name, bots: n, level, months, brutal, jobId }
   try { localStorage.setItem('tt.name', name) } catch { /* privat */ }
 
-  const players = [{ id: 'p0', name }, ...BOT_NAMES.slice(0, n).map((bn, i) => ({ id: 'p' + (i + 1), name: bn, startup: BOT_STARTUP[(i + 1) % BOT_STARTUP.length] }))]
+  const players = [{ id: 'p0', name, jobId }, ...BOT_NAMES.slice(0, n).map((bn, i) => ({ id: 'p' + (i + 1), name: bn, jobId: BOT_JOBS[i % BOT_JOBS.length], startup: BOT_STARTUP[(i + 1) % BOT_STARTUP.length] }))]
+  // Bot dengan profesi ojol tidak boleh dapat sepeda.
+  for (const p of players.slice(1)) {
+    if (p.jobId === 'ojol' && p.startup.transportasi === 'tr_sepeda') p.startup = { ...p.startup, transportasi: 'tr_motor_bekas' }
+  }
   const bots = {}
   for (const b of players.slice(1)) bots[b.id] = level
 

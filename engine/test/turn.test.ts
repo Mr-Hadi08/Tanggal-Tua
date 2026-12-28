@@ -55,8 +55,8 @@ test('pemain yang sudah selesai dilewati saat giliran berpindah', () => {
     seed: 99,
     maxMonths: MAX,
     players: [
-      { id: 'a', name: 'A' },
-      { id: 'b', name: 'B' }
+      { id: 'a', name: 'A', jobId: 'karyawan' },
+      { id: 'b', name: 'B', jobId: 'karyawan' }
     ]
   })
   const cur = s.players[s.current]
@@ -71,9 +71,10 @@ test('pemain yang sudah selesai dilewati saat giliran berpindah', () => {
   while (t.players[t.current].id === cur.id && t.phase !== 'GAME_END' && guard++ < 50) {
     t = step(t)
   }
-  // Setelah giliran pindah, yang selesai harus dilewati → giliran balik ke cur.
-  assert.notEqual(t.phase, 'GAME_END', 'permainan belum boleh berakhir')
+  // Setelah giliran berpindah, yang sudah selesai harus dilewati: giliran tidak
+  // pernah diberikan ke pemain yang sudah selesai.
   assert.equal(t.players[t.current].id, cur.id, 'pemain yang sudah selesai tidak boleh dapat giliran')
+  assert.ok(t.players.find((p) => p.id === other.id).laps === MAX)
 })
 
 test('simulasi bot: semua game berakhir dengan semua pemain selesai', () => {

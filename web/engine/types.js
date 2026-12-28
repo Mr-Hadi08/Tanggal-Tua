@@ -59,6 +59,12 @@
               
               
                   
+                                                                                        
+                     
+                                                                                         
+                                         
+                                                                           
+                      
  
 
                        
@@ -85,6 +91,8 @@
                                                                              
                                
               
+                                                                                 
+                     
  
 
 /** Pekerjaan hanya penanda peran: semua pemain mulai dengan modal & gaji sama. */
@@ -106,6 +114,8 @@
                                                                     
                     
                                                                                  
+                          
+                                                               
                           
  
 
@@ -147,6 +157,7 @@
                                           
                                           
                                                            
+                                                                               
                         
 
                          

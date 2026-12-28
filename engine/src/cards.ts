@@ -273,10 +273,10 @@ export const STARTUP_CHOICES: Record<string, StartupChoice[]> = {
     { category: 'tempat_tinggal', id: 'st_numpang', label: 'Numpang saudara', money: 0, monthly: 400_000, heart: -3, text: 'Hemat, tapi tidak nyaman dan menekan hati.' }
   ],
   transportasi: [
-    { category: 'transportasi', id: 'tr_sepeda', label: 'Sepeda / jalan kaki', money: 150_000, monthly: 0, heart: 1, text: 'Beli sepeda sekali, tanpa biaya bulanan.' },
+    { category: 'transportasi', id: 'tr_sepeda', label: 'Sepeda / jalan kaki', money: 150_000, monthly: 0, heart: 1, text: 'Beli sepeda sekali, tanpa biaya bulanan.', onlyJobs: ['guru', 'asn', 'karyawan', 'pedagang'] },
     { category: 'transportasi', id: 'tr_motor_bekas', label: 'Motor bekas', money: 500_000, monthly: 200_000, heart: 0, text: 'DP 500rb, cicilan Rp200rb/bln.' },
     { category: 'transportasi', id: 'tr_motor_baru', label: 'Motor baru', money: 900_000, monthly: 600_000, heart: 1, text: 'DP 900rb, cicilan Rp600rb/bln.' },
-    { category: 'transportasi', id: 'tr_ojol', label: 'Ojek online', money: 0, monthly: 450_000, heart: 0, text: 'Tanpa DP, bayar tiap hari.' }
+    { category: 'transportasi', id: 'tr_ojol', label: 'Ojek online (sebagai penumpang)', money: 0, monthly: 450_000, heart: 0, text: 'Tanpa DP, bayar tiap hari.', onlyJobs: ['guru', 'asn', 'karyawan', 'pedagang'] }
   ],
   makan: [
     { category: 'makan', id: 'mk_masak', label: 'Masak sendiri', money: 0, monthly: 250_000, heart: -2, text: 'Hemat, tapi repot tiap hari.' },

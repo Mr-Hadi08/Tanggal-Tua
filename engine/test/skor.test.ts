@@ -60,21 +60,18 @@ test('arisan: setor Rp300rb, pool cair Rp900rb', () => {
 
 test('denda telat cicilan: LATE_FEE tercatat saat cicilan tidak tertutup', () => {
   assert.equal(LATE_FEE, 150_000)
-  const s = setup({ seed: 12, maxMonths: 2, players: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }] })
+  const s = setup({ seed: 12, maxMonths: 2, players: [{ id: 'a', name: 'A', jobId: 'karyawan' }, { id: 'b', name: 'B', jobId: 'karyawan' }] })
+  s.policies = [] // tanpa kebijakan supaya uang tidak keburu habis sebelum cicilan jatuh tempo
   const p = s.players[s.current]
   // Cicilan lebih besar dari uang yang ada → tidak tertutup → denda menumpuk.
   p.assets.push('hp')
   p.installments.push({ asset: 'hp', monthly: 9_000_000, monthsLeft: 12, remaining: 100_000_000 })
-  p.money = 0
-  let t = s
-  let guard = 0
-  while (guard++ < 200 && t.phase !== 'GAME_END' && !(t.players.find((x) => x.id === p.id)?.lateFees)) {
-    const cur = t.players[t.current]
-    if (t.phase === 'AWAIT_ROLL') t = applyIntent(t, cur.id, { type: 'roll' }).state
-    else if (t.phase === 'AWAIT_CARD') t = applyIntent(t, cur.id, { type: 'choose_option', optionIndex: 0 }).state
-    else t = applyIntent(t, cur.id, { type: 'end_turn' }).state
-  }
-  assert.ok(t.log.some((e) => e.text.includes('denda telat')), 'denda telat harus tercatat di log')
+  p.money = 250_000
+  p.position = 27 // lemparan apa pun melewati Tanggal 25 → langsung gajian
+  const r = applyIntent(s, p.id, { type: 'roll' })
+  assert.ok(r.ok, r.error)
+  assert.ok(r.state.log.some((e) => e.text.includes('denda telat')), 'denda telat harus tercatat di log')
+  assert.equal(r.state.players.find((x) => x.id === p.id)!.lateFees, LATE_FEE)
 })
 
 test('default lama permainan 3 bulan', () => {

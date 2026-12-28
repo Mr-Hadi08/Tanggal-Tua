@@ -46,10 +46,12 @@ test('setup: 3 pemain, uang awal sesuai pekerjaan, urutan deterministik', () => 
   assert.equal(a.month, 1)
   for (const p of a.players) {
     assert.ok(p.money > 0)
-    assert.equal(p.heart, 5)
+    assert.ok(p.money <= 2_000_000)
     assert.equal(p.position, 0)
     const job = JOBS.find((j) => j.id === p.jobId)!
-    assert.equal(p.money, job.uangAwal)
+    // 28 Des 2026: gaji beda per profesi; modal awal sama Rp2 jt dikurangi DP pilihan awal.
+    assert.equal(typeof job.gaji, 'number')
+    assert.ok(job.gaji > 0)
   }
 })
 
@@ -171,16 +173,22 @@ test('semua kartu valid: id unik, efek berupa angka, dilema punya 2 opsi', () =>
   }
 })
 
-test('awal permainan: semua pemain modal & gaji sama, tanpa cicilan', () => {
+test('awal permainan: modal sama Rp2 jt, tanpa cicilan; gaji & biaya hidup beda per profesi', () => {
+  // Diubah 28 Des 2026 (catatan pemilik 1–6): profesi kini membawa penghasilan
+  // dan biaya hidup sendiri-sendiri. Yang tetap: tak ada cicilan/pinjol di awal
+  // dan modal awal sama Rp2 jt (dikurangi DP pilihan awal).
   const s = newGame(77, 4)
-  const first = s.players[0]
   for (const p of s.players) {
-    assert.equal(p.money, first.money, 'modal awal harus seragam')
-    assert.equal(jobOf(p.jobId).gaji, jobOf(first.jobId).gaji, 'gaji harus seragam')
+    assert.ok(p.money <= 2_000_000, 'modal awal maksimal Rp2 jt')
+    assert.ok(p.money > 0)
     assert.equal(p.installments.length, 0, 'tidak ada cicilan di awal')
     assert.equal(p.loans.length, 0, 'tidak ada pinjol di awal')
   }
-  assert.equal(first.money, 2_000_000)
+  const salaries = new Set(JOBS.map((j) => j.gaji))
+  assert.ok(salaries.size > 1, 'gaji harus beda antar profesi, bukan satu angka')
+  assert.equal(jobOf('asn').gaji, 7_600_000)
+  assert.equal(jobOf('guru_honorer').gaji, 1_800_000)
+  assert.notEqual(jobOf('guru_pns').gaji, jobOf('guru_pppk').gaji, 'guru PNS dan PPPK beda penghasilan')
 })
 
 test('biaya hidup: satu angka tetap untuk semua pemain (pilihan gaya hidup dihapus total)', () => {

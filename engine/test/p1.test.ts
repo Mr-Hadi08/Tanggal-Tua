@@ -15,7 +15,7 @@ function one(seed: number, maxMonths: number, brutal = false): GameState {
     seed,
     maxMonths,
     brutal,
-    players: [{ id: 'a', name: 'A', startup: { tempat_tinggal: 'st_kost', transportasi: 'tr_ojek', makan: 'mk_warteg' } }]
+    players: [{ id: 'a', name: 'A', jobId: 'karyawan', startup: { tempat_tinggal: 'st_kost', transportasi: 'tr_ojol', makan: 'mk_warteg' } }]
   })
   s.policies = [] // tanpa kebijakan supaya angka gajian bisa dihitung persis
   return s

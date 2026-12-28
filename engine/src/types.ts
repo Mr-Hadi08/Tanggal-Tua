@@ -59,6 +59,12 @@ export interface Job {
   name: string
   gaji: number
   uangAwal: number
+  /** Status guru: daftar id status (guru_pns, guru_pppk, guru_honorer, guru_swasta). */
+  statuses?: string[]
+  /** Penghasilan tidak tetap: diundi tiap gajian antara min dan max (kelipatan 50rb). */
+  variable?: { min: number; max: number }
+  /** Biaya operasional wajib tiap gajian (ojol: bensin & servis motor). */
+  operasional?: number
 }
 
 export interface Loan {
@@ -85,6 +91,8 @@ export interface StartupChoice {
   monthly: number  // tambahan biaya hidup per gajian (negatif = lebih hemat)
   heart: number    // efek hati
   text: string
+  /** Opsi ini hanya boleh dipilih pekerjaan tertentu (mis. ojol wajib motor). */
+  onlyJobs?: string[]
 }
 
 /** Pekerjaan hanya penanda peran: semua pemain mulai dengan modal & gaji sama. */
@@ -107,6 +115,8 @@ export interface PlayerState {
   livingCost: number
   /** ID opsi pilihan awal yang dipakai (tempat tinggal, transportasi, makan). */
   startupChoices: string[]
+  /** Sudah memakai jatah ganti pilihan hidup di bulan ke-2? */
+  startupChanged?: boolean
 }
 
 export interface LogEntry {
@@ -147,6 +157,7 @@ export type Intent =
   | { type: 'repay_loan'; amount: number }
   | { type: 'sell_asset'; asset: AssetId }
   | { type: 'buy_asset'; asset: AssetId; credit?: boolean }
+  | { type: 'change_startup'; picks: Partial<Record<StartupCategory, string>> }
   | { type: 'end_turn' }
 
 export interface Result {

@@ -102,23 +102,27 @@ export function ecoStrip(g, p) {
   const bunga = p.loans.reduce((a, l) => a + Math.round((l.principal * l.rate) / 1000) * 1000, 0)
   const pokok = debt > 0 ? Math.min(200_000, debt) : 0
   const cicil = (p.installments || []).reduce((a, x) => a + Math.min(x.monthly, x.remaining), 0)
+  const ops = job.operasional ?? 0
   // Kebijakan pemerintah bulan itu ikut dihitung: yang harus dibayar menambah
   // potongan, yang membawa uang (bansos) mengurangi potongan.
   const pol = nextPolicy(g, p)
   const polMoney = pol ? policyImpact(p, pol).money : 0
-  const potong = bill.total + bunga + pokok + cicil - polMoney
-  const sisa = job.gaji - potong
+  const potong = bill.total + bunga + pokok + cicil + ops - polMoney
+  const gajiTampil = job.variable ? Math.round((job.variable.min + job.variable.max) / 2) : job.gaji
+  const sisa = gajiTampil - potong
   const minus = sisa < 0
   return `
     <div class="eco">
-      <div class="cell plus"><b>+${rpShort(job.gaji)}</b><span>Gaji</span></div>
+      <div class="cell plus"><b>+${rpShort(gajiTampil)}</b><span>${job.variable ? 'Gaji ±' : 'Gaji'}</span></div>
       <div class="cell minus"><b>−${rpShort(potong)}</b><span>Potongan</span></div>
-      <div class="cell ${minus ? 'minus' : 'plus'}"><b>${rpShort(sisa)}</b><span>Sisa/gajian</span></div>
+      <div class="cell ${minus ? 'minus' : 'plus'}"><b>${rpShort(sisa)}</b><span>${job.variable ? 'Sisa ±' : 'Sisa/gajian'}</span></div>
       <div class="note">
         Biaya hidup ${rpShort(bill.total)}${bill.inflation ? ' (inflasi ' + rpShort(bill.inflation) + ')' : ''}
+        ${ops ? ' · bensin & servis ' + rpShort(ops) : ''}
         ${bunga ? ' · bunga pinjol ' + rpShort(bunga) : ''}
         ${cicil ? ' · cicilan ' + rpShort(cicil) : ''}
         ${pol ? ' · kebijakan ' + (polMoney < 0 ? '−' + rpShort(-polMoney) : polMoney > 0 ? '+' + rpShort(polMoney) : 'tidak kena') : ''}
+        ${job.variable ? ' · penghasilan tidak tetap (' + rpShort(job.variable.min) + '–' + rpShort(job.variable.max) + ')' : ''}
         ${minus ? ' · <b style="color:var(--merah)">defisit: uang terkuras tiap gajian</b>' : ''}
       </div>
       ${pol ? `<div class="polnote"><b>🏛️ Kebijakan bulan ini</b> ${esc(pol.title)} · ${esc(policyText(pol, p))} <small>${(pol.effects || []).some((e) => e.needsAsset) ? '(hanya pemilik kendaraan)' : '(berlaku untuk semua pemain)'}</small></div>` : ''}
@@ -170,6 +174,7 @@ export function payEquation(d) {
   const gaji = num(/gajian Rp([\d.]+)/)
   const gaya = num(/Biaya hidup Rp([\d.]+)/)
   const bunga = num(/Bunga pinjol Rp([\d.]+)/)
+  const ops = num(/Bensin & servis motor Rp([\d.]+)/)
   let cicil = 0
   for (const l of d.lines) {
     const m = l.match(/^Cicilan .*Rp([\d.]+) dibayar/)
@@ -188,7 +193,7 @@ export function payEquation(d) {
     polMoney = (pm[2] === 'kena' ? -1 : 1) * Number(pm[3].replace(/[^\d]/g, ''))
     if (pm[4]) polHeart = pm[4] === '+' ? Number(pm[5]) : -Number(pm[5])
   }
-  const potong = gaya + bunga + cicil
+  const potong = gaya + bunga + cicil + ops
   const sisa = gaji - potong + polMoney
   const row = (label, value, cls) => `
     <div class="eqrow ${cls}"><span>${label}</span><b>${value}</b></div>`
@@ -196,6 +201,7 @@ export function payEquation(d) {
     <div class="eq">
       ${row('Gaji masuk', '+' + rp(gaji), 'plus')}
       ${row('Biaya hidup', '−' + rp(gaya), 'minus')}
+      ${ops ? row('Bensin & servis motor', '−' + rp(ops), 'minus') : ''}
       ${bunga ? row('Bunga pinjol', '−' + rp(bunga), 'minus') : ''}
       ${cicil ? row('Cicilan barang', '−' + rp(cicil), 'minus') : ''}
       ${polTitle ? `<div class="eqrow pol"><span>🏛️ ${esc(polTitle)}</span><b>${polMoney === 0 && polHeart === 0 ? 'tidak kena' : (polMoney < 0 ? '−' : polMoney > 0 ? '+' : '') + (polMoney ? rp(Math.abs(polMoney)) : '') + (polHeart ? (polMoney ? ' · ' : '') + (polHeart > 0 ? '+' : '−') + Math.abs(polHeart) + ' ♥' : '')}</b></div>` : ''}

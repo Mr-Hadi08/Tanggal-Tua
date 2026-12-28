@@ -103,3 +103,18 @@ Efek samping (jujur): dulu `payMoney` mengkredit penuh hasil jual tanpa memotong
 5. Bulan ke-2: pemain merasakan akibat pilihan awal; beri pilihan tetap atau ganti preferensi.
 6. Guru punya 4 status (PNS, PPPK, honorer, swasta) dengan gaji/penghasilan berbeda.
 7. Kerjakan P1 no. 1–4 dulu (sudah).
+
+
+## Status perbaikan — 28 Des 2026 (catatan pemilik 1–6, v1.8)
+
+1. **Ojol tidak mungkin bersepeda** — opsi transportasi dibatasi per pekerjaan (`onlyJobs` di cards.ts; `allowedOptions` di engine.ts). Ojol hanya motor; sepeda & ojek-penumpang untuk profesi lain.
+2. **Penghasilan ojol tidak menentu** — `job.variable` {min 4.600.000, max 8.400.000}; diundi tiap gajian (kelipatan 50rb). Pedagang juga: 4,5–8,5 jt.
+3. **Ojol butuh bensin & servis motor** — `OJOL_OPERASIONAL = 450.000` dipotong tiap gajian (log "Bensin & servis motor Rp450.000 dibayar", masuk slip gajian).
+4. **Gaji pokok ASN tidak ada yang Rp4 jt** — riset PP 5/2024: III/a Rp2.785.700. Game kini pakai *penghasilan bulanan*: ASN Rp7,6 jt (pokok 2,79 + tunjangan umum/beras + tukin), lihat docs/riset-gaji-28des.md.
+5. **Bulan ke-2: pilih tetap atau ganti preferensi** — intent `change_startup` (sekali saja, mulai laps ≥ 1, biaya pindah Rp200rb); tombol "Ganti pilihan hidup" muncul di bar aksi mulai bulan ke-2; modal pilih ulang.
+6. **Guru 4 status** — guru_pns Rp5,8 jt · guru_pppk Rp4,6 jt · guru_swasta Rp4,6 jt · guru_honorer Rp1,8 jt. Dipilih lewat `status` di setup atau jobId langsung.
+7. (Selesai sebelumnya: P1 no. 1–4, v1.7.)
+
+**Tuning ikutan (28 Des):** biaya hidup diskalakan dengan penghasilan (`scaleLiving`: tabel untuk gaji Rp6,5 jt → honorer bayar ±Rp1,77 jt). Tabel pilihan awal kembali ke angka asli (kost 1,2 jt · warteg 500rb · tr_ojol 450rb).
+
+**Hasil:** 75 test lulus (8 test baru profesi.test.ts + test lama disesuaikan). Sim 400 game 3 bulan: gagal bayar 96%, skor rata² −Rp705rb; win 88% ASN, 76% guru PNS, 10% pedagang, 9% PPPK, 8,5% karyawan, 3,5% honorer, 2,5% guru swasta & ojol. Masih perlu tuning: upah yang mengikuti profesi membuat ASN terlalu dominan dan ojol/guru swasta nyaris tak menang.

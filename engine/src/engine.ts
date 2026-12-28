@@ -18,7 +18,7 @@ import type {
   StartupCategory
 } from './types.ts'
 import { PINJOL_RATES, deck, STARTUP_CHOICES, LIVING_BASE } from './cards.ts'
-import { JOBS, jobById } from './jobs.ts'
+import { JOBS, jobById, GAJI_STANDAR } from './jobs.ts'
 import { BOARD_SIZE, tileAt, tileDate } from './board.ts'
 import { ASSET_BY_ID, ASSET_PRICES, ASSETS, assetName, creditPlan } from './assets.ts'
 
@@ -63,11 +63,33 @@ export function startupOption(id: string) {
   return null
 }
 
+/** Pekerjaan dasar untuk aturan transportasi: guru_pns/guru_pppk/… → 'guru'. */
+export function baseJobId(id: string): string {
+  return id.startsWith('guru_') ? 'guru' : id
+}
+
+/** Opsi pilihan awal yang boleh dipilih untuk pekerjaan ini. */
+export function allowedOptions(cat: StartupCategory, jobId: string) {
+  const base = baseJobId(jobId)
+  return (STARTUP_CHOICES[cat] ?? []).filter((o) => !o.onlyJobs || o.onlyJobs.includes(base))
+}
+
+/**
+ * Biaya hidup menyesuaikan penghasilan (28 Des 2026): tabel pilihan awal
+ * dihitung untuk gaji Rp6,5 jt. Yang berpenghasilan lebih besar hidup lebih
+ * mewah; yang lebih kecil hidup lebih sederhana — jadi semua profesi bisa main.
+ */
+export function scaleLiving(base: number, gaji: number): number {
+  return Math.max(500_000, Math.round((base * gaji) / GAJI_STANDAR / 50_000) * 50_000)
+}
+
 export interface SetupOptions {
   players: {
     id: string
     name: string
     jobId?: string
+    /** Status guru (guru_pns / guru_pppk / guru_honorer / guru_swasta) → jobId panggilan. */
+    status?: string
     startup?: Partial<Record<StartupCategory, string>>
   }[]
   seed: number
@@ -93,7 +115,9 @@ export function setup(opts: SetupOptions): GameState {
   const ids = shuffle(r, opts.players.map((p) => p.id))
   const order = ids.map((id) => opts.players.find((p) => p.id === id)!)
   const players: PlayerState[] = order.map((p) => {
-    const job = p.jobId ? jobById(p.jobId) : JOBS[nextInt(r, JOBS.length)]
+    // Status guru (guru_pns/guru_pppk/guru_honorer/guru_swasta) menggantikan jobId 'guru'.
+    const wantJob = p.status ?? p.jobId
+    const job = wantJob ? jobById(wantJob) : JOBS[nextInt(r, JOBS.length)]
     // Pilihan awal perantau: tempat tinggal, transportasi, makan & biaya hidup.
     const picks = { ...DEFAULT_STARTUP, ...(p.startup ?? {}) }
     let living = LIVING_BASE
@@ -101,14 +125,18 @@ export function setup(opts: SetupOptions): GameState {
     let heart = 5
     const chosen: string[] = []
     for (const cat of ['tempat_tinggal', 'transportasi', 'makan'] as StartupCategory[]) {
-      const list = STARTUP_CHOICES[cat] ?? []
-      const opt = list.find((c) => c.id === picks[cat]) ?? list.find((c) => c.id === DEFAULT_STARTUP[cat])
+      const list = allowedOptions(cat, job.id)
+      const opt = list.find((c) => c.id === picks[cat])
+        ?? list.find((c) => c.id === DEFAULT_STARTUP[cat])
+        ?? list[0]
       if (!opt) continue
       living += opt.monthly
       modal -= opt.money
       heart += opt.heart
       chosen.push(opt.id)
     }
+    // Biaya hidup diskalakan dengan penghasilan: tabel dihitung untuk gaji Rp6,5 jt.
+    living = scaleLiving(living, job.gaji)
     return {
       id: p.id,
       name: p.name,
@@ -390,8 +418,27 @@ function payday(s: GameState): boolean {
   // Gajian adalah penutup bulan yang baru saja selesai: lap 1 = bulan 1.
   const month = Math.max(1, p.laps)
   const bill = monthlyBill(month, s.brutal, p.livingCost ?? LIVING_COST)
-  p.money += job.gaji
-  log(s, p.id, `${p.name} gajian Rp${job.gaji.toLocaleString('id-ID')} (bulan ${month}).`)
+  // Penghasilan TIDAK TETAP (ojol, pedagang): diundi tiap gajian, kelipatan 50rb.
+  let income = job.gaji
+  let variable = false
+  if (job.variable) {
+    const r = rngOf(s)
+    const steps = Math.floor((job.variable.max - job.variable.min) / 50_000) + 1
+    income = job.variable.min + nextInt(r, steps) * 50_000
+    s.rng = r.s
+    variable = true
+  }
+  p.money += income
+  if (variable) {
+    log(s, p.id, `${p.name} gajian Rp${income.toLocaleString('id-ID')} (bulan ${month}) — ${job.name}, penghasilan tidak tetap.`)
+  } else {
+    log(s, p.id, `${p.name} gajian Rp${income.toLocaleString('id-ID')} (bulan ${month}).`)
+  }
+  // Ojol: bensin & servis motor tiap gajian (biaya operasional profesi).
+  if (job.operasional) {
+    payMoney(s, p, -job.operasional)
+    log(s, p.id, `Bensin & servis motor Rp${job.operasional.toLocaleString('id-ID')} dibayar.`)
+  }
 
   payMoney(s, p, -bill.total)
   log(s, p.id, `Biaya hidup Rp${bill.total.toLocaleString('id-ID')} dibayar${bill.inflation ? ` (termasuk inflasi Rp${bill.inflation.toLocaleString('id-ID')})` : ''}.`)
@@ -682,6 +729,44 @@ export function applyIntent(state: GameState, playerId: string, intent: Intent):
       p.money -= price
       p.assets.push(intent.asset)
       log(s, p.id, `${p.name} membeli ${def.name} Rp${price.toLocaleString('id-ID')}.`)
+      return { ok: true, state: s }
+    }
+    case 'change_startup': {
+      // Keputusan pemilik 28 Des 2026 (catatan 5): mulai bulan ke-2 pemain
+      // merasakan akibat pilihan awalnya, lalu boleh TETAP atau GANTI preferensi
+      // (sekali saja sepanjang permainan).
+      if (s.phase !== 'AWAIT_ACTION') return err(state, 'Aksi bebas hanya setelah petak diselesaikan.')
+      if (p.startupChanged) return err(state, 'Kamu sudah memakai jatah ganti pilihan hidup.')
+      if (p.laps < 1) return err(state, 'Ganti pilihan hidup baru bisa mulai bulan ke-2.')
+      const cur = p.startupChoices ?? []
+      const picks = intent.picks ?? {}
+      const chosenNow = cur.slice()
+      let living = LIVING_BASE
+      let heartDelta = 0
+      // Kembalikan dulu seluruh efek pilihan lama: hati kembali ke 5, biaya dasar.
+      for (const id of cur) {
+        const old = startupOption(id)
+        if (old) heartDelta -= old.heart
+      }
+      const next: string[] = []
+      for (const cat of ['tempat_tinggal', 'transportasi', 'makan'] as StartupCategory[]) {
+        const oldId = cur.find((id) => startupOption(id)?.category === cat)
+        const want = picks[cat] ?? oldId
+        const list = allowedOptions(cat, p.jobId)
+        const opt = list.find((c) => c.id === want)
+        if (!opt) return err(state, 'Pilihan ' + cat + ' tidak tersedia untuk pekerjaanmu.')
+        living += opt.monthly
+        heartDelta += opt.heart
+        next.push(opt.id)
+      }
+      const cost = 200_000 // biaya pindah: transportasi/kontrak baru
+      if (p.money < cost) return err(state, `Uang untuk pindah tidak cukup (Rp${cost.toLocaleString('id-ID')}).`)
+      p.money -= cost
+      p.startupChoices = next
+      p.livingCost = scaleLiving(living, jobById(p.jobId).gaji)
+      p.heart = Math.max(1, Math.min(HEART_MAX, p.heart + heartDelta))
+      p.startupChanged = true
+      log(s, p.id, `${p.name} mengganti pilihan hidup: ${next.map((id) => startupOption(id)?.label ?? id).join(', ')} (biaya pindah Rp${cost.toLocaleString('id-ID')}).`)
       return { ok: true, state: s }
     }
     case 'end_turn': {

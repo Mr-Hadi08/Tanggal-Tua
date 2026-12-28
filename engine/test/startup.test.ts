@@ -10,8 +10,8 @@ function newGame(startup?: Record<string, string>, seed = 42): GameState {
     seed,
     maxMonths: 3,
     players: [
-      { id: 'p0', name: 'P0', startup },
-      { id: 'p1', name: 'P1' }
+      { id: 'p0', name: 'P0', jobId: 'karyawan', startup },
+      { id: 'p1', name: 'P1', jobId: 'karyawan' }
     ]
   })
 }
@@ -65,8 +65,8 @@ test('gajian memakai biaya hidup milik pemain, bukan satu angka untuk semua', ()
     seed: 7,
     maxMonths: 2,
     players: [
-      { id: 'a', name: 'Hemat', startup: { tempat_tinggal: 'st_numpang', transportasi: 'tr_sepeda', makan: 'mk_masak' } },
-      { id: 'b', name: 'Default' }
+      { id: 'a', name: 'Hemat', jobId: 'karyawan', startup: { tempat_tinggal: 'st_numpang', transportasi: 'tr_sepeda', makan: 'mk_masak' } },
+      { id: 'b', name: 'Default', jobId: 'karyawan' }
     ]
   })
   const cheap = s.players.find((p) => p.name === 'Hemat')!
