@@ -118,3 +118,20 @@ Efek samping (jujur): dulu `payMoney` mengkredit penuh hasil jual tanpa memotong
 **Tuning ikutan (28 Des):** biaya hidup diskalakan dengan penghasilan (`scaleLiving`: tabel untuk gaji Rp6,5 jt → honorer bayar ±Rp1,77 jt). Tabel pilihan awal kembali ke angka asli (kost 1,2 jt · warteg 500rb · tr_ojol 450rb).
 
 **Hasil:** 75 test lulus (8 test baru profesi.test.ts + test lama disesuaikan). Sim 400 game 3 bulan: gagal bayar 96%, skor rata² −Rp705rb; win 88% ASN, 76% guru PNS, 10% pedagang, 9% PPPK, 8,5% karyawan, 3,5% honorer, 2,5% guru swasta & ojol. Masih perlu tuning: upah yang mengikuti profesi membuat ASN terlalu dominan dan ojol/guru swasta nyaris tak menang.
+
+## Catatan pemilik — 29 Des 2026 (v1.9)
+
+1. Profesi diundi sistem, bukan dipilih pemain (2–5 sebab Sinta diundang main). "Diawal memilih pekerjaan ya? gimana kalau random yang dipilihkan sistem".
+2. Berapa pekerjaan tersedia? → 8 profesi (5 jenis): 4 status guru, ASN, karyawan, ojol, pedagang.
+3. Tiap pekerjaan punya tingkat kesulitan masing-masing → hati awal berbeda.
+4. Tiap pekerjaan punya risiko dan penghasilan masing-masing; gaji tidak boleh beda dari dunia nyata.
+5. Riset dulu gaji/penghasilan rata-rata tiap pekerjaan.
+
+### Yang dibuat (v1.9)
+- **Profesi diundi sistem**: `rollJob()` di app.js (Math.random dari JOBS); dropdown profesi di layar setup & Solo dihapus. Setup engine memang sudah acak saat jobId kosong.
+- **Hati awal per profesi** (`Job.heartAwal`): asn 7, guru_pns 6, guru_pppk 6, karyawan 5, guru_swasta 4, ojol 4, pedagang 4, guru_honorer 3. `setup()` memakai `job.heartAwal ?? 5`.
+- **Kartu risiko profesi** (`Card.onlyJobs`, `cardPool` filter): musibah 11 kartu baru — ojol 3 (mogok, suspend, ban), pedagang 2, karyawan 2, asn 2, guru 1 (semua status), honorer 1. Total kartu 108 → 119; musibah 21 → 32.
+- **Gaji mengikuti riset** (docs/riset-gaji-28des.md): ASN 6,5 jt; guru PNS 5,8; PPPK 4,6; swasta 3,0; honorer 1,0; karyawan 5,4 (UMP DKI); ojol 3,5–6,8; pedagang 2,5–4,5; operasional ojol 800rb.
+- **Risiko tampil** di layar pilih awal (`job.risiko`).
+- 81 test lulus (6 test baru profesi2.test.ts). Sim 400 game 3 bulan: gagal bayar 96,8%; ASN menang 88,5%, guru PNS 81% — keputusan terbuka: gaji riset timpang; mungkin perlu tuning (mis. jam kerja/uang lembur berbeda, atau hati awal lebih berat untuk ASN).
+

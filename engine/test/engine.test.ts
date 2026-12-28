@@ -186,8 +186,8 @@ test('awal permainan: modal sama Rp2 jt, tanpa cicilan; gaji & biaya hidup beda 
   }
   const salaries = new Set(JOBS.map((j) => j.gaji))
   assert.ok(salaries.size > 1, 'gaji harus beda antar profesi, bukan satu angka')
-  assert.equal(jobOf('asn').gaji, 7_600_000)
-  assert.equal(jobOf('guru_honorer').gaji, 1_800_000)
+  assert.equal(jobOf('asn').gaji, 6_500_000)
+  assert.equal(jobOf('guru_honorer').gaji, 1_000_000)
   assert.notEqual(jobOf('guru_pns').gaji, jobOf('guru_pppk').gaji, 'guru PNS dan PPPK beda penghasilan')
 })
 

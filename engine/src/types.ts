@@ -51,6 +51,8 @@ export interface Card {
   effects?: Effect[]
   options?: CardOption[]
   requires?: AssetId
+  /** Kartu risiko profesi: hanya ikut diundi untuk pekerjaan ini ('guru' = semua status guru). */
+  onlyJobs?: string[]
   art?: string
 }
 
@@ -59,6 +61,10 @@ export interface Job {
   name: string
   gaji: number
   uangAwal: number
+  /** Tingkat kesulitan: hati awal profesi ini (pengganti hati 5 untuk semua). */
+  heartAwal?: number
+  /** Risiko khas profesi, tampil di layar pilih awal. */
+  risiko?: string
   /** Status guru: daftar id status (guru_pns, guru_pppk, guru_honorer, guru_swasta). */
   statuses?: string[]
   /** Penghasilan tidak tetap: diundi tiap gajian antara min dan max (kelipatan 50rb). */

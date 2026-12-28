@@ -192,13 +192,11 @@ function monthLabel(g) {
 }
 
 function renderSetup() {
-  const jobOpts = (cur) => JOBS.map((j) => `<option value="${j.id}" ${cur === j.id ? 'selected' : ''}>${esc(j.name)} — ${rpShort(j.gaji)}${j.variable ? ' ±' : ''}</option>`).join('')
   const seats = S.players.map((p, i) => `
     <div class="seat">
       <label>
         <input value="${esc(p.name)}" data-name="${i}" maxlength="16" aria-label="Nama pemain ${i + 1}" placeholder="Nama pemain ${i + 1}">
       </label>
-      <select data-job="${i}" aria-label="Pekerjaan pemain ${i + 1}" style="margin-top:6px">${jobOpts(p.jobId)}</select>
       <span class="pion" style="background:${COLORS[i]}">${i + 1}</span>
     </div>`).join('')
 
@@ -227,7 +225,7 @@ function renderSetup() {
         </label>
       </div>
       <button class="btn btn-primary btn-block" data-act="start">Mulai main</button>
-      <small style="text-align:center">Pekerjaan dibagi acak. Nama boleh dikosongkan.</small>
+      <small style="text-align:center">Profesi diundi sistem saat mulai — tiap profesi beda penghasilan, hati awal, dan risiko. Nama boleh dikosongkan.</small>
     </div>
   `
 }
@@ -433,7 +431,8 @@ function renderStartup() {
   const livingRaw = LIVING_BASE + chosen.reduce((a, o) => a + o.monthly, 0)
   const livingNow = scaleLiving(livingRaw, job.gaji)
   const modalNow = 2_000_000 - chosen.reduce((a, o) => a + o.money, 0)
-  const heartNow = 5 + chosen.reduce((a, o) => a + o.heart, 0)
+  const heartBase = job.heartAwal ?? 5
+  const heartNow = Math.max(1, Math.min(10, heartBase + chosen.reduce((a, o) => a + o.heart, 0)))
   const sisaNow = job.gaji - livingNow
   const summary = chosen.length === 0 ? '' : '<div class="card" style="border-left:5px solid var(--biru)">' +
     '<b>Kalau pilih ini:</b><br><small>Modal tersisa <b>' + rp(modalNow) + '</b> · biaya hidup <b>' + rp(livingNow) + '/bln</b> · gaji <b>' + rp(job.gaji) + '</b> · sisa per gajian <b style="' + (sisaNow < 0 ? 'color:var(--merah)' : '') + '">' + rp(sisaNow) + '</b> · hati <b>' + heartNow + '</b>' +
@@ -460,8 +459,8 @@ function renderStartup() {
       <button class="btn btn-ghost" data-act="home">Batal</button>
     </div>
     <div class="stack-lg">
-      <div class="card"><b>${esc(cur.name)}</b> — ${esc(job.name)} (gaji ${rp(job.gaji)}${job.variable ? ', tidak tetap' : ''}) · perantau dengan modal Rp2.000.000.<br>
-      <small>Tentukan tempat tinggal, transportasi, dan makan. Tiap pilihan memotong uang awal, menambah biaya hidup tiap gajian, dan sebagian mengubah hati.${job.id === 'ojol' ? ' Ojol wajib pakai motor — tidak bisa sepeda.' : ''}</small></div>
+      <div class="card"><b>🎲 Profesi diundi: ${esc(cur.name)} — ${esc(job.name)}</b> (gaji ${rp(job.gaji)}${job.variable ? ' · tidak tetap ' + rpShort(job.variable.min) + '–' + rpShort(job.variable.max) : ''} · hati awal ${heartBase}${job.operasional ? ' · bensin & servis ' + rpShort(job.operasional) : ''}) · perantau dengan modal Rp2.000.000.<br>
+      <small>${job.risiko ? '<b>Risiko profesi:</b> ' + esc(job.risiko) + '<br>' : ''}Tentukan tempat tinggal, transportasi, dan makan. Tiap pilihan memotong uang awal, menambah biaya hidup tiap gajian, dan sebagian mengubah hati.${job.id === 'ojol' ? ' Ojol wajib pakai motor — tidak bisa sepeda.' : ''}</small></div>
       ${summary}
       ${blocks}
       <button class="btn btn-primary btn-block" data-act="startup-next" ${done ? '' : 'disabled'}>${d.index + 1 < d.queue.length ? 'Lanjut — pemain berikutnya' : 'Mulai permainan'}</button>
@@ -780,7 +779,7 @@ function showRules() {
         <li>Lempar 2 dadu, pion jalan di <b>kalender sebulan</b>. Petak 25 adalah gajian.</li>
         <li><b>Petak</b>: belanja (kartu dilema), tagihan, kejadian (musibah/rezeki), arisan, bank, warung.</li>
         <li><b>Lewat tanggal 25</b>: gaji masuk, lalu yang dipotong hanya biaya hidup (sesuai pilihan awalmu: tempat tinggal + transportasi + makan), bunga pinjol, dan cicilan barang. Tidak ada tagihan wajib otomatis.</li>
-        <li><b>Tiap profesi beda penghasilan</b>: ASN Rp7,6 jt · karyawan Rp6,5 jt · guru PNS Rp5,8 jt / PPPK &amp; swasta Rp4,6 jt / honorer Rp1,8 jt · ojol Rp4,6–8,4 jt tidak tetap, potong bensin &amp; servis Rp450rb · pedagang Rp4,5–8,5 jt tidak tetap. Semua mulai dengan uang Rp2 jt, hati 5, tanpa cicilan — modalnya sama, penghasilannya tidak.</li>
+        <li><b>Profesi diundi sistem</b> — kamu tidak memilih, dan tiap profesi punya penghasilan, hati awal, dan risiko sendiri. Penghasilan mengikuti riset 2026: ASN Rp6,5 jt (hati awal 7) · karyawan Rp5,4 jt (hati 5, UMP DKI) · guru PNS Rp5,8 jt (hati 6) · guru PPPK Rp4,6 jt (hati 6) · guru swasta Rp3,0 jt (hati 4) · guru honorer Rp1,0 jt (hati 3, rata-rata BPS 2025) · ojol Rp3,5–6,8 jt tidak tetap, potong bensin &amp; servis Rp800rb (hati 4) · pedagang Rp2,5–4,5 jt tidak tetap (hati 4). Semua mulai dengan uang Rp2 jt, tanpa cicilan — modalnya sama, penghasilannya tidak.</li>
         <li><b>Uang kurang?</b> Aset dijual otomatis 50%. Masih kurang → gagal bayar: hati −2 dan skor −Rp1 juta.</li>
         <li><b>Hati</b> 0–10. Hati habis → musibah berat, hati kembali ke 2.</li>
         <li><b>Pinjol</b> maksimal 2 aktif, bunga 8–15% per bulan.</li>
@@ -899,10 +898,11 @@ document.addEventListener('click', (e) => {
   if (act === 'remove') { S.players.pop(); return render() }
 
   if (act === 'start') {
+    // Profesi diundi sistem (29 Des 2026) — pemain tidak memilih.
     const players = S.players.map((p, i) => ({
       id: 'p' + i,
       name: (p.name || '').trim() || 'Pemain ' + (i + 1),
-      jobId: p.jobId || 'karyawan'
+      jobId: rollJob()
     }))
     S.players = players
     S.startupDraft = { queue: players.map((p) => p.id), index: 0, picks: {} }
@@ -1037,10 +1037,6 @@ document.addEventListener('change', (e) => {
   const el = e.target
   if (el.dataset?.act === 'months') { S.maxMonths = Number(el.value); render() }
   if (el.dataset?.act === 'brutal') { S.brutal = el.checked; render() }
-  if (el.dataset?.job !== undefined && el.dataset.job !== '') {
-    const i = Number(el.dataset.job)
-    if (S.players[i]) { S.players[i].jobId = el.value; render() }
-  }
 })
 
 // ---------- boot ----------
@@ -1377,7 +1373,6 @@ function renderSolo() {
   const optBots = [1, 2, 3, 4].map((n) => `<option value="${n}" ${so.bots === n ? 'selected' : ''}>${n} bot</option>`).join('')
   const optMonths = MONTH_OPTS
     .map(([v, l]) => `<option value="${v}" ${so.months === Number(v) ? 'selected' : ''}>${l}</option>`).join('')
-  const optJob = JOBS.map((j) => `<option value="${j.id}" ${(so.jobId || 'karyawan') === j.id ? 'selected' : ''}>${esc(j.name)} — ${rpShort(j.gaji)}${j.variable ? ' (tidak tetap)' : ''}</option>`).join('')
   let savedName = so.name
   try { savedName = savedName || localStorage.getItem('tt.name') || '' } catch { /* privat */ }
 
@@ -1397,10 +1392,6 @@ function renderSolo() {
           <select id="sbots">${optBots}</select>
         </div>
         <div class="field">
-          <label for="sjob">Profesi kamu</label>
-          <select id="sjob">${optJob}</select>
-        </div>
-        <div class="field">
           <label for="slevel">Tingkat bot</label>
           <select id="slevel">${optLevels}</select>
         </div>
@@ -1414,7 +1405,7 @@ function renderSolo() {
         </label>
       </div>
       <button class="btn btn-primary btn-block" data-act="solo-start">Mulai lawan bot</button>
-      <small style="text-align:center">Bot main sendiri saat gilirannya. Semua mulai sebagai perantau dengan uang Rp2 jt, tanpa cicilan — tapi gaji dan biaya hidup ikut profesi masing-masing.</small>
+      <small style="text-align:center">Bot main sendiri saat gilirannya. Profesi diundi sistem untuk kamu dan tiap bot — gaji, hati awal, dan risiko ikut profesi masing-masing.</small>
     </div>`
 }
 
@@ -1426,8 +1417,13 @@ const BOT_STARTUP = [
   { tempat_tinggal: 'st_numpang', transportasi: 'tr_sepeda', makan: 'mk_masak' },
   { tempat_tinggal: 'st_kost', transportasi: 'tr_motor_bekas', makan: 'mk_warteg' }
 ]
-// Profesi bot di Solo: beda-beda supaya terasa hidup.
-const BOT_JOBS = ['guru_honorer', 'pedagang', 'karyawan', 'ojol']
+// Profesi bot di Solo: sekarang diundi sistem lewat rollJob().
+
+/** Profesi diundi sistem — pemain tidak memilih profesi (keputusan pemilik 29 Des 2026). */
+function rollJob() {
+  const ids = JOBS.map((j) => j.id)
+  return ids[Math.floor(Math.random() * ids.length)] || 'karyawan'
+}
 
 function startSolo() {
   const name = (document.getElementById('sname')?.value || '').trim() || 'Kamu'
@@ -1435,11 +1431,11 @@ function startSolo() {
   const level = document.getElementById('slevel')?.value || 'normal'
   const months = Number(document.getElementById('smon')?.value || 3)
   const brutal = !!document.getElementById('sbrutal')?.checked
-  const jobId = document.getElementById('sjob')?.value || 'karyawan'
-  S.solo = { name, bots: n, level, months, brutal, jobId }
+  S.solo = { name, bots: n, level, months, brutal }
   try { localStorage.setItem('tt.name', name) } catch { /* privat */ }
 
-  const players = [{ id: 'p0', name, jobId }, ...BOT_NAMES.slice(0, n).map((bn, i) => ({ id: 'p' + (i + 1), name: bn, jobId: BOT_JOBS[i % BOT_JOBS.length], startup: BOT_STARTUP[(i + 1) % BOT_STARTUP.length] }))]
+  // Profesi diundi sistem (29 Des 2026): pemain dan bot tidak memilih profesi.
+  const players = [{ id: 'p0', name, jobId: rollJob() }, ...BOT_NAMES.slice(0, n).map((bn, i) => ({ id: 'p' + (i + 1), name: bn, jobId: rollJob(), startup: BOT_STARTUP[(i + 1) % BOT_STARTUP.length] }))]
   // Bot dengan profesi ojol tidak boleh dapat sepeda.
   for (const p of players.slice(1)) {
     if (p.jobId === 'ojol' && p.startup.transportasi === 'tr_sepeda') p.startup = { ...p.startup, transportasi: 'tr_motor_bekas' }

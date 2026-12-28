@@ -122,7 +122,8 @@ export function setup(opts: SetupOptions): GameState {
     const picks = { ...DEFAULT_STARTUP, ...(p.startup ?? {}) }
     let living = LIVING_BASE
     let modal = job.uangAwal
-    let heart = 5
+    // Tingkat kesulitan: hati awal mengikuti pekerjaan (29 Des 2026).
+    let heart = job.heartAwal ?? 5
     const chosen: string[] = []
     for (const cat of ['tempat_tinggal', 'transportasi', 'makan'] as StartupCategory[]) {
       const list = allowedOptions(cat, job.id)
@@ -507,8 +508,14 @@ function payday(s: GameState): boolean {
 // ---------- petak ----------
 
 // Kartu ber-`requires` hanya ikut diundi kalau pemain memiliki aset itu.
+// Kartu ber-`onlyJobs` (risiko profesi) hanya ikut untuk pekerjaan itu.
 export function cardPool(kind: string, p: PlayerState): Card[] {
-  return deck(kind).filter((c) => !c.requires || p.assets.includes(c.requires))
+  const base = baseJobId(p.jobId)
+  return deck(kind).filter((c) => {
+    if (c.requires && !p.assets.includes(c.requires)) return false
+    if (c.onlyJobs && !c.onlyJobs.includes(base) && !c.onlyJobs.includes(p.jobId)) return false
+    return true
+  })
 }
 
 function drawFrom(s: GameState, kind: string, p: PlayerState): Card {

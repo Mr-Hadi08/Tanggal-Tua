@@ -219,7 +219,7 @@ export function onboardHTML() {
     <h2>Uangmu tidak akan cukup. Itu intinya.</h2>
     <div class="ob">
       <div class="obstep"><span class="obno">1</span><div><b>Satu bulan = satu putaran papan.</b><br><small>Lempar 2 dadu. Petak 25 adalah gajian: gaji masuk, potongan keluar, bulan bertambah. Tiap gajian ada <b>kebijakan pemerintah</b> yang kena semua pemain.</small></div></div>
-      <div class="obstep"><span class="obno">2</span><div><b>Awal: pilih hidupmu.</b><br><small>Semua mulai sebagai perantau dengan modal Rp2 jt. Sebelum lempar dadu, pilih tempat tinggal, transportasi, dan makan. Pilihan mahal menaikkan hati tapi menipiskan sisa; pilihan hemat sebaliknya.</small></div></div>
+      <div class="obstep"><span class="obno">2</span><div><b>Profesi diundi, lalu pilih hidupmu.</b><br><small>Semua mulai sebagai perantau dengan modal Rp2 jt. Profesi kamu diundi sistem — tiap profesi beda penghasilan, hati awal, dan risiko. Lalu pilih tempat tinggal, transportasi, dan makan.</small></div></div>
       <div class="obstep"><span class="obno">3</span><div><b>Menang bukan yang paling kaya.</b><br><small>Skor = uang + aset − sisa cicilan − hutang + hati×Rp200.000 − gagal bayar×Rp1 jt. Hati habis = musibah berat.</small></div></div>
     </div>
     <button class="btn btn-primary btn-block" data-act="onboard-done" style="margin-top:14px">Mengerti, mulai</button>

@@ -185,6 +185,23 @@ const pinjol         = [
   { id: 'pj_koperasi', type: 'pinjol', title: 'Koperasi Kantor', text: 'Bunga 8% per bulan, tapi potong gaji.', effects: [d(1_200_000)] }
 ]
 
+// ---------- kartu risiko profesi ----------
+// Ber-onlyJobs: hanya ikut diundi untuk pekerjaan itu ('guru' = semua status guru).
+// Keputusan pemilik 29 Des 2026: tiap pekerjaan punya risiko sendiri.
+musibah.push(
+  { ...mu('mus_ojol_mogok_jam', 'Motor mogok di jam sibuk', 'Derek dan servis mendadak.', [m(-250_000)]), onlyJobs: ['ojol'] },
+  { ...mu('mus_ojol_suspend', 'Akun driver kena suspend', 'Ada laporan pembeli, penghasilan berhenti seharian.', [m(-400_000), h(-1)]), onlyJobs: ['ojol'] },
+  { ...mu('mus_ojol_ban', 'Ban bocor di tengah orderan', 'Tambal ban, orderan batal.', [m(-150_000)]), onlyJobs: ['ojol'] },
+  { ...mu('mus_pedagang_sepi', 'Dagangan sepi, stok basi', 'Sehari tidak laku, barang kedaluwarsa.', [m(-400_000)]), onlyJobs: ['pedagang'] },
+  { ...mu('mus_pedagang_gerobak', 'Gerobak rusak', 'Roda patah, harus ke bengkel.', [m(-300_000)]), onlyJobs: ['pedagang'] },
+  { ...mu('mus_karyawan_lembur', 'Lembur tanpa dibayar', 'Pulang malam, hitungan tidak masuk.', [h(-1)]), onlyJobs: ['karyawan'] },
+  { ...mu('mus_karyawan_potong', 'Potongan kinerja', 'Penilaian bulan ini turun.', [m(-300_000)]), onlyJobs: ['karyawan'] },
+  { ...mu('mus_asn_dinas', 'Dinas luar kota', 'Tiket dan penginapan bayar sendiri dulu.', [m(-250_000)]), onlyJobs: ['asn'] },
+  { ...mu('mus_asn_tukin', 'Tunjangan kinerja telat', 'Ada berkas yang belum ditandatangani.', [m(-400_000)]), onlyJobs: ['asn'] },
+  { ...mu('mus_guru_revisi', 'Rapat kurikulum sampai malam', 'Nilai rapor harus selesai besok.', [h(-1)]), onlyJobs: ['guru'] },
+  { ...mu('mus_honorer_telat', 'Honor belum turun', 'Kantor bilang minggu depan.', [m(-300_000)]), onlyJobs: ['guru_honorer'] }
+)
+
 // ---------- kartu khusus aset ----------
 // Ber-requires: hanya ikut diundi kalau pemain memiliki barangnya.
 musibah.push(
