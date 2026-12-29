@@ -31,7 +31,7 @@ Host membuat room (kode 6 huruf), teman membuka alamat yang sama (atau `/?room=K
 
 ```
 PRD.md                 dokumen produk hidup (v1.0)
-docs/test-report.txt   hasil test terakhir (47 lulus)
+docs/test-report.txt   hasil test terakhir (87 lulus)
 docs/sim-report.md     hasil simulasi keseimbangan terakhir (400 game)
 engine/                sumber logika permainan (TypeScript)
   src/                 types, rng, jobs, cards, assets, board, engine, bot, sim
