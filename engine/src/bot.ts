@@ -1,7 +1,7 @@
 // Bot heuristik. Dipakai untuk simulasi keseimbangan dan (nanti) mode solo vs AI.
 // Deterministik: keputusan hanya bergantung pada state dan level bot.
 
-import { applyIntent, ASSET_PRICES, ASSET_BY_ID, ASSETS, MAX_LOANS, score, totalDebt, totalCredit } from './engine.ts'
+import { applyIntent, ASSET_PRICES, ASSET_BY_ID, ASSETS, MAX_LOANS, score, totalDebt, totalCredit, allowedOptions } from './engine.ts'
 import { creditPlan } from './assets.ts'
 import type { AssetId, GameState, Intent, Result } from './types.ts'
 
@@ -40,8 +40,35 @@ export function bestOption(s: GameState, level: BotLevel): number {
   return best
 }
 
-// Biaya hidup kini tetap untuk semua pemain (pilihan gaya hidup dihapus
-// 26 Des 2026): tidak ada keputusan gaya hidup yang diambil bot.
+// Biaya hidup kini dari pilihan awal perantau (tempat tinggal, transportasi,
+// makan) dan boleh diganti 1× tiap bulan mulai bulan ke-2 (keputusan pemilik
+// 29 Des 2026). Bot memakai tuas itu: kalau ada kombinasi yang lebih untung
+// (hemat uang − nilai hati), ganti.
+const CATS = ['tempat_tinggal', 'transportasi', 'makan'] as const
+const PREFIX: Record<string, string> = { tempat_tinggal: 'st_', transportasi: 'tr_', makan: 'mk_' }
+
+export function bestLifestyle(s: GameState, p: GameState['players'][number], level: BotLevel): Record<string, string> | null {
+  if (level === 'pemula') return null
+  if (p.laps < 1 || p.startupChangedLap === p.laps) return null
+  if (p.money < 400_000) return null
+  const cur = p.startupChoices ?? []
+  let picks: Record<string, string> | null = null
+  let gain = 0
+  for (const cat of CATS) {
+    const list = allowedOptions(cat, p.jobId)
+    const curId = cur.find((id) => id.startsWith(PREFIX[cat]))
+    const old = list.find((o) => o.id === curId)
+    let best = old ?? list[0]
+    for (const o of list) {
+      if (o.heart * 200_000 - o.monthly > best.heart * 200_000 - best.monthly) best = o
+    }
+    if (old && best.id !== old.id) {
+      gain += (best.heart - old.heart) * 200_000 - (best.monthly - old.monthly)
+      ;(picks ??= {})[cat] = best.id
+    }
+  }
+  return gain > 250_000 ? picks : null
+}
 
 export function chooseAction(s: GameState, level: BotLevel = 'normal'): Intent {
   const p = s.players[s.current]
@@ -50,6 +77,9 @@ export function chooseAction(s: GameState, level: BotLevel = 'normal'): Intent {
 
   const debt = totalDebt(p)
   if (level === 'pemula') return { type: 'end_turn' }
+
+  const lifestyle = bestLifestyle(s, p, level)
+  if (lifestyle) return { type: 'change_startup', picks: lifestyle }
 
   if (p.money < 400_000 && p.loans.length < MAX_LOANS && debt < 2_500_000) {
     return { type: 'take_loan', deckIndex: 0 }

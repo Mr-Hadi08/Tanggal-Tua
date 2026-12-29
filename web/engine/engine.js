@@ -20,19 +20,33 @@ export const MIN_PRINCIPAL_PAY = 200_000
 export const ARISAN_SETOR = 300_000
 /** Pool cair setelah 3 setoran. */
 export const ARISAN_TARGET = 900_000
-/** Denda sekali gagal menutup cicilan, ditagih di gajian berikutnya. */
-export const LATE_FEE = 150_000
+/** Denda sekali gagal menutup cicilan, ditagih di gajian berikutnya.
+ * 30 Des 2026: naik 150rb → 300rb (dulu hampir tidak pernah jalan). */
+export const LATE_FEE = 300_000
 export const HEART_MAX = 10
 export const MAX_LOANS = 2
-export const HEAVY_HIT = 1_000_000
 export const BRUTAL_STEP = 200_000
-/** Biaya hidup tetap tiap gajian — sama untuk semua pemain (gaya hidup pilihan
- * Hemat/Wajar/Sultan dihapus pemilik 26 Des 2026). Angka Wajar: Rp6,4 jt. */
-export const LIVING_COST = 6_400_000
+/** Biaya hidup bawaan (paket kost + ojol + warteg) pada gaji acuan Rp6,5 jt.
+ * 30 Des 2026: fondasi diturunkan (LIVING_BASE 4,25 → 3,2 jt) supaya paket
+ * bawaan tidak lagi 98% gaji — sisanya ±Rp1,15 jt tiap gajian. */
+export const LIVING_COST = 5_350_000
 /** Bobot hati di skor akhir: Rp200 rb per poin (tuning sim 26 Des 2026). */
 export const HEART_VALUE = 200_000
-/** Denda satu kali gagal bayar. */
-export const FAIL_PENALTY = 1_000_000
+/** Denda gagal bayar berjenjang (30 Des 2026): ke-1 Rp300rb, ke-2 Rp500rb,
+ * ke-3 dst Rp700rb; total denda selama permainan dibatasi Rp5 jt. */
+export const FAIL_PENALTY = 300_000
+export const FAIL_PENALTY_STEPS = [300_000, 500_000, 700_000]
+export const FAIL_PENALTY_CAP = 5_000_000
+/** Total denda skor untuk n kali gagal bayar (kumulatif, berjenjang, dibatasi). */
+export function failPenalty(fails        )         {
+  let total = 0
+  for (let i = 1; i <= fails; i++) total += FAIL_PENALTY_STEPS[Math.min(i, 3) - 1]
+  return Math.min(FAIL_PENALTY_CAP, total)
+}
+/** Kartu risiko profesi diundi mulai gajian ke-2, lalu tiap 3 gajian. */
+export const PROFESSION_RISK_EVERY = 3
+/** Bunga pinjol setelah restrukturisasi (hati habis). */
+export const RESTRUCTURE_RATE = 0.05
 
 export { ASSET_PRICES, ASSET_BY_ID, ASSETS } from './assets.js'
 export { STARTUP_CHOICES, LIVING_BASE } from './cards.js'
@@ -114,6 +128,7 @@ export function setup(opts              )            {
     let modal = job.uangAwal
     // Tingkat kesulitan: hati awal mengikuti pekerjaan (29 Des 2026).
     let heart = job.heartAwal ?? 5
+    let heartDelta = 0
     const chosen           = []
     for (const cat of ['tempat_tinggal', 'transportasi', 'makan']                     ) {
       const list = allowedOptions(cat, job.id)
@@ -124,16 +139,18 @@ export function setup(opts              )            {
       living += opt.monthly
       modal -= opt.money
       heart += opt.heart
+      heartDelta += opt.heart
       chosen.push(opt.id)
     }
     // Biaya hidup diskalakan dengan penghasilan: tabel dihitung untuk gaji Rp6,5 jt.
     living = scaleLiving(living, job.gaji)
+    const heartAfter = Math.max(1, Math.min(HEART_MAX, heart))
     return {
       id: p.id,
       name: p.name,
       jobId: job.id,
       money: Math.max(0, modal),
-      heart: Math.max(1, Math.min(HEART_MAX, heart)),
+      heart: heartAfter,
       fails: 0,
       position: 0,
       laps: 0,
@@ -143,7 +160,9 @@ export function setup(opts              )            {
       arisanPaid: 0,
       doublesUsed: 0,
       livingCost: Math.max(1_000_000, living),
-      startupChoices: chosen
+      startupChoices: chosen,
+      // Buku besar: bagian hati yang berasal dari pilihan hidup (setelah clamp).
+      lifestyleHeart: heartAfter - (job.heartAwal ?? 5)
     }
   })
   // Satu kartu kebijakan pemerintah per gajian, diundi sekali di awal.
@@ -217,10 +236,10 @@ export function netWorth(p             )         {
   return p.money + assetEquity(p) - totalDebt(p)
 }
 
-// Skor akhir = kekayaan bersih + hati berbobot − denda gagal bayar.
+// Skor akhir = kekayaan bersih + hati berbobot − denda gagal bayar berjenjang.
 // Keputusan pemilik 26 Des 2026: peringkat dari kekayaan bersih, bukan kas mentah.
 export function score(p             )         {
-  return netWorth(p) + p.heart * HEART_VALUE - p.fails * FAIL_PENALTY
+  return netWorth(p) + p.heart * HEART_VALUE - failPenalty(p.fails)
 }
 
 export function monthOf(s           , p              = currentPlayer(s))         {
@@ -229,13 +248,17 @@ export function monthOf(s           , p              = currentPlayer(s))        
 
 // ---------- efek ----------
 
-// Musibah berat (hati habis). Tidak memanggil payMoney supaya tidak
-// terjadi rekursi gagal bayar -> hati habis -> gagal bayar -> ...
-function heavyMusibah(s           , p             ) {
+// Restrukturisasi (hati habis) — pengganti musibah berat 30 Des 2026.
+// Hati kembali ke 2, semua pinjol digabung jadi SATU pinjaman berbunga 5%/bln,
+// cicilan barang ditunda satu gajian (gracePaydays), denda telat dihapus.
+// Tidak memanggil payMoney supaya tidak terjadi rekursi gagal bayar -> hati habis.
+function restrukturisasi(s           , p             ) {
   p.heart = 2
-  const before = p.money
-  p.money = Math.max(0, p.money - HEAVY_HIT)
-  log(s, p.id, `${p.name} kehabisan hati — musibah berat: hilang Rp${(before - p.money).toLocaleString('id-ID')}.`)
+  p.lateFees = 0
+  const total = p.loans.reduce((a, l) => a + l.principal, 0)
+  if (total > 0) p.loans = [{ id: `restruktur_${s.turn}`, principal: total, rate: RESTRUCTURE_RATE }]
+  if (p.installments.length > 0) p.gracePaydays = (p.gracePaydays ?? 0) + 1
+  log(s, p.id, `${p.name} kehabisan hati — restrukturisasi: hati kembali ke 2${total > 0 ? `, pinjol digabung jadi satu Rp${total.toLocaleString('id-ID')} bunga 5%/bln` : ''}${p.installments.length > 0 ? ', cicilan ditunda 1 gajian' : ''}.`)
 }
 
 export function payMoney(s           , p             , amount        )         {
@@ -286,17 +309,24 @@ export function payMoney(s           , p             , amount        )         {
   const short = owed - used
   if (short > 0) {
     p.money -= short // tercatat minus, tertutup di gajian berikutnya
+    // Satu giliran = satu hitungan gagal bayar. Kekurangan beruntun (biaya hidup,
+    // kebijakan, bunga, cicilan) di giliran yang sama tidak menghukum hati lagi.
+    if (p.lastFailTurn === s.turn) {
+      log(s, p.id, `${p.name} kurang Rp${short.toLocaleString('id-ID')} lagi — masih gagal bayar yang sama giliran ini.`)
+      return short
+    }
+    p.lastFailTurn = s.turn
     p.fails += 1
     p.heart = Math.max(0, p.heart - 2)
-    log(s, p.id, `${p.name} gagal bayar Rp${short.toLocaleString('id-ID')}. Hati -2.`)
-    if (p.heart <= 0) heavyMusibah(s, p)
+    log(s, p.id, `${p.name} gagal bayar Rp${short.toLocaleString('id-ID')} (ke-${p.fails}). Hati -2.`)
+    if (p.heart <= 0) restrukturisasi(s, p)
   }
   return short
 }
 
 function addHeart(s           , p             , delta        ) {
   p.heart = Math.min(HEART_MAX, p.heart + delta)
-  if (p.heart <= 0) heavyMusibah(s, p)
+  if (p.heart <= 0) restrukturisasi(s, p)
 }
 
 function addDebt(s           , p             , principal        , rate = 0.15) {
@@ -438,6 +468,19 @@ function payday(s           )          {
   const pol = policyForLap(s, p.laps)
   if (pol) applyPolicy(s, p, pol)
 
+  // Kartu risiko profesi: mulai gajian ke-2, lalu tiap 3 gajian (2, 5, 8, …).
+  if (p.laps >= 2 && (p.laps - 2) % PROFESSION_RISK_EVERY === 0) {
+    const base = baseJobId(p.jobId)
+    const own = deck('musibah').filter((c) => c.onlyJobs && (c.onlyJobs.includes(base) || c.onlyJobs.includes(p.jobId)))
+    if (own.length > 0) {
+      const r = rngOf(s)
+      const card = own[nextInt(r, own.length)]
+      s.rng = r.s
+      applyEffects(s, p, card.effects)
+      log(s, p.id, `Risiko profesi: ${card.title}`)
+    }
+  }
+
   if (p.loans.length > 0) {
     let interest = 0
     for (const l of p.loans) interest += Math.round((l.principal * l.rate) / 1000) * 1000
@@ -461,6 +504,11 @@ function payday(s           )          {
     log(s, p.id, `Denda telat cicilan Rp${fee.toLocaleString('id-ID')} dibayar.`)
   }
 
+  // Restrukturisasi menunda cicilan barang satu gajian (gracePaydays).
+  if ((p.gracePaydays ?? 0) > 0) {
+    p.gracePaydays = (p.gracePaydays ?? 0) - 1
+    log(s, p.id, `Restrukturisasi: cicilan barang ditunda gajian ini (sisa tunda ${p.gracePaydays}).`)
+  } else {
   for (const inst of [...p.installments]) {
     if (!p.assets.includes(inst.asset)) {
       p.installments = p.installments.filter((x) => x !== inst)
@@ -482,6 +530,7 @@ function payday(s           )          {
       p.installments = p.installments.filter((x) => x !== inst)
       log(s, p.id, `${assetName(inst.asset)} lunas.`)
     }
+  }
   }
 
   if (p.laps >= s.maxMonths) {
@@ -729,22 +778,17 @@ export function applyIntent(state           , playerId        , intent        ) 
       return { ok: true, state: s }
     }
     case 'change_startup': {
-      // Keputusan pemilik 28 Des 2026 (catatan 5): mulai bulan ke-2 pemain
-      // merasakan akibat pilihan awalnya, lalu boleh TETAP atau GANTI preferensi
-      // (sekali saja sepanjang permainan).
+      // Keputusan pemilik 28–29 Des 2026: mulai bulan ke-2 pemain merasakan
+      // akibat pilihan awalnya, lalu boleh ganti preferensi SEKALI TIAP BULAN
+      // (pindah Rp200rb tiap kali). Jatah dihitung per lap: setelah ganti di
+      // bulan ke-n, tidak bisa ganti lagi sampai gajian berikutnya.
       if (s.phase !== 'AWAIT_ACTION') return err(state, 'Aksi bebas hanya setelah petak diselesaikan.')
-      if (p.startupChanged) return err(state, 'Kamu sudah memakai jatah ganti pilihan hidup.')
       if (p.laps < 1) return err(state, 'Ganti pilihan hidup baru bisa mulai bulan ke-2.')
+      if (p.startupChangedLap === p.laps) return err(state, 'Kamu sudah ganti pilihan hidup bulan ini — tunggu gajian berikutnya.')
       const cur = p.startupChoices ?? []
       const picks = intent.picks ?? {}
-      const chosenNow = cur.slice()
       let living = LIVING_BASE
       let heartDelta = 0
-      // Kembalikan dulu seluruh efek pilihan lama: hati kembali ke 5, biaya dasar.
-      for (const id of cur) {
-        const old = startupOption(id)
-        if (old) heartDelta -= old.heart
-      }
       const next           = []
       for (const cat of ['tempat_tinggal', 'transportasi', 'makan']                     ) {
         const oldId = cur.find((id) => startupOption(id)?.category === cat)
@@ -761,8 +805,18 @@ export function applyIntent(state           , playerId        , intent        ) 
       p.money -= cost
       p.startupChoices = next
       p.livingCost = scaleLiving(living, jobById(p.jobId).gaji)
-      p.heart = Math.max(1, Math.min(HEART_MAX, p.heart + heartDelta))
-      p.startupChanged = true
+      // Buku besar hati: selisih efek pilihan hidup lama → baru saja.
+      // Tanpa lantai 1 yang menguntungkan (dulu hati 1 bisa naik gratis dengan
+      // ayunan murah → mahal). Hati sampai 0 = restrukturisasi, bukan naik.
+      const delta = heartDelta - (p.lifestyleHeart ?? 0)
+      p.lifestyleHeart = heartDelta
+      if (delta < 0) {
+        p.heart += delta
+        if (p.heart <= 0) restrukturisasi(s, p)
+      } else {
+        p.heart = Math.min(HEART_MAX, p.heart + delta)
+      }
+      p.startupChangedLap = p.laps
       log(s, p.id, `${p.name} mengganti pilihan hidup: ${next.map((id) => startupOption(id)?.label ?? id).join(', ')} (biaya pindah Rp${cost.toLocaleString('id-ID')}).`)
       return { ok: true, state: s }
     }

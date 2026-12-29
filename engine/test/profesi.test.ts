@@ -82,7 +82,7 @@ test('penghasilan pedagang juga tidak tetap', () => {
   assert.ok(s.log.some((e) => e.playerId === 'p0' && e.text.includes('Pedagang, penghasilan tidak tetap')))
 })
 
-test('ganti preferensi hidup: boleh mulai bulan ke-2, sekali saja, ada biaya pindah', () => {
+test('ganti preferensi hidup: boleh mulai bulan ke-2, sekali tiap bulan, ada biaya pindah', () => {
   const s = game('karyawan', 11, 3)
   s.policies = []
   const p = s.players.find((x) => x.id === 'p0')!
@@ -94,7 +94,7 @@ test('ganti preferensi hidup: boleh mulai bulan ke-2, sekali saja, ada biaya pin
 
   // Setelah gajian pertama (laps 1) baru boleh
   st = { ...s, phase: 'AWAIT_ACTION' }
-  st.players = st.players.map((q) => (q.id === p.id ? { ...q, laps: 1, money: 1_000_000, startupChoices: ['st_kost', 'tr_ojol', 'mk_warteg'], livingCost: 6_400_000, heart: 5 } : q))
+  st.players = st.players.map((q) => (q.id === p.id ? { ...q, laps: 1, money: 1_000_000, startupChoices: ['st_kost', 'tr_ojol', 'mk_warteg'], livingCost: 5_300_000, heart: 5 } : q))
   st.current = st.players.findIndex((q) => q.id === p.id)
   const before = st.players.find((q) => q.id === p.id)!
   const r = applyIntent(st, p.id, { type: 'change_startup', picks: { transportasi: 'tr_sepeda' } })
@@ -103,11 +103,20 @@ test('ganti preferensi hidup: boleh mulai bulan ke-2, sekali saja, ada biaya pin
   assert.equal(after.startupChoices[1], 'tr_sepeda')
   assert.equal(after.money, before.money - 200_000, 'bayar biaya pindah Rp200rb')
   assert.ok(after.livingCost < before.livingCost, 'biaya hidup turun setelah pindah ke sepeda')
-  assert.equal(after.startupChanged, true)
+  assert.equal(after.startupChangedLap, 1, 'jatah bulan 1 terpakai')
 
-  // Ganti kedua kali ditolak
+  // Ganti kedua kali di bulan yang SAMA ditolak (1× tiap bulan)
   const again = applyIntent({ ...r.state, phase: 'AWAIT_ACTION' }, p.id, { type: 'change_startup', picks: { makan: 'mk_kafe' } })
-  assert.equal(again.ok, false)
+  assert.equal(again.ok, false, 'tidak boleh ganti dua kali dalam satu bulan')
+
+  // Setelah gajian berikutnya (laps 2) boleh ganti lagi
+  const next = { ...r.state, phase: 'AWAIT_ACTION' as const }
+  next.players = next.players.map((q) => (q.id === p.id ? { ...q, laps: 2 } : q))
+  const third = applyIntent(next, p.id, { type: 'change_startup', picks: { makan: 'mk_kafe' } })
+  assert.ok(third.ok, third.error)
+  const after3 = third.state.players.find((q) => q.id === p.id)!
+  assert.equal(after3.startupChoices[2], 'mk_kafe')
+  assert.equal(after3.startupChangedLap, 2)
 })
 
 test('ganti preferensi: pilihan yang tidak tersedia untuk pekerjaan ditolak', () => {

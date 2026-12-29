@@ -22,11 +22,12 @@ function newGame(startup?: Record<string, string>, seed = 42): GameState {
   })
 }
 
-test('default pilihan awal = kost + ojol + warteg → biaya hidup diskalakan dari Rp6,4 jt', () => {
+test('default pilihan awal = kost + ojol + warteg → biaya hidup diskalakan dari Rp5,35 jt', () => {
+  // 30 Des 2026: LIVING_BASE 3,2 jt → default 3,2 + 1,2 + 0,45 + 0,5 = 5,35 jt (gaji acuan 6,5 jt).
   const s = newGame()
   for (const p of s.players) {
     assert.equal(p.livingCost, scaled(LIVING_COST))
-    assert.equal(p.livingCost, 5_300_000)
+    assert.equal(p.livingCost, 4_450_000)
     assert.equal(p.money, 2_000_000)
     assert.equal(p.heart, 5)
     assert.deepEqual(p.startupChoices, [DEFAULT_STARTUP.tempat_tinggal, DEFAULT_STARTUP.transportasi, DEFAULT_STARTUP.makan])
@@ -36,8 +37,8 @@ test('default pilihan awal = kost + ojol + warteg → biaya hidup diskalakan dar
 test('pilihan hemat: numpang + sepeda + masak → biaya hidup turun, hati jatuh ke 1', () => {
   const s = newGame({ tempat_tinggal: 'st_numpang', transportasi: 'tr_sepeda', makan: 'mk_masak' })
   const p = s.players.find((x) => x.startupChoices.includes('st_numpang'))!
-  assert.equal(p.livingCost, scaled(4_900_000))
-  assert.equal(p.livingCost, 4_050_000)
+  assert.equal(p.livingCost, scaled(3_850_000))
+  assert.equal(p.livingCost, 3_200_000)
   assert.equal(p.money, 2_000_000 - 150_000)
   assert.equal(p.heart, 1) // karyawan 5, numpang -3, masak -2, sepeda +1
 })
@@ -45,8 +46,8 @@ test('pilihan hemat: numpang + sepeda + masak → biaya hidup turun, hati jatuh 
 test('pilihan mahal: KPR + motor baru + kafe → modal tipis, hati naik', () => {
   const s = newGame({ tempat_tinggal: 'st_rumah_kpr', transportasi: 'tr_motor_baru', makan: 'mk_kafe' })
   const p = s.players.find((x) => x.startupChoices.includes('st_rumah_kpr'))!
-  assert.equal(p.livingCost, scaled(7_300_000))
-  assert.equal(p.livingCost, 6_050_000)
+  assert.equal(p.livingCost, scaled(6_250_000))
+  assert.equal(p.livingCost, 5_200_000)
   assert.equal(p.money, 2_000_000 - 1_000_000 - 900_000)
   assert.equal(p.heart, 9)
   assert.ok(p.livingCost > scaled(LIVING_COST), 'biaya hidup lebih besar dari default')
@@ -82,7 +83,7 @@ test('gajian memakai biaya hidup milik pemain, bukan satu angka untuk semua', ()
   const normal = s.players.find((p) => p.name === 'Default')!
   const gapBefore = normal.money - cheap.money // hemat kena DP sepeda 150rb dulu
   assert.equal(gapBefore, 150_000)
-  assert.equal(monthlyBill(1, false, cheap.livingCost).total, scaled(4_900_000))
+  assert.equal(monthlyBill(1, false, cheap.livingCost).total, scaled(3_850_000))
   assert.equal(monthlyBill(1, false, normal.livingCost).total, scaled(LIVING_COST))
 })
 

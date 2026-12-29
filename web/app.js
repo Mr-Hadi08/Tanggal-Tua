@@ -291,7 +291,7 @@ function renderGame() {
       <button class="btn" data-act="repay" ${debt ? '' : 'disabled'}>Lunasi</button>
       <button class="btn" data-act="assets">Aset</button>
       <button class="btn btn-ghost" data-act="wallet">Dompet</button>
-      ${(p.laps >= 1 && !p.startupChanged) ? '<button class="btn btn-ghost" data-act="changestart">Ganti pilihan hidup</button>' : ''}
+      ${(p.laps >= 1 && p.startupChangedLap !== p.laps) ? '<button class="btn btn-ghost" data-act="changestart">Ganti pilihan hidup</button>' : ''}
     </div>` : ''
 
   // Reaksi hanya berguna kalau ada pemain lain yang bisa menjawab: di Solo vs AI bot tidak pernah membalas.
@@ -389,7 +389,7 @@ function renderResult() {
     </div>
     <div class="stack-lg">
       <div class="podium">${rows}</div>
-      <small style="text-align:center">Skor = kekayaan bersih (kas + aset − sisa cicilan − hutang) + hati × Rp200.000 − gagal bayar × Rp1.000.000.</small>
+      <small style="text-align:center">Skor = kekayaan bersih (kas + aset − sisa cicilan − hutang) + hati × Rp200.000 − denda gagal bayar berjenjang (300rb → 500rb → 700rb, maksimal Rp5 jt).</small>
       <div>
         <b style="font-size:.9rem">Gelar</b>
         <div class="titles" style="margin-top:6px">${chips}</div>
@@ -650,9 +650,9 @@ function showChangeStartup() {
   const job = jobById(p.jobId)
   const sisaNow = job.gaji - livingNow
   openModal(`
-    <span class="kind">Ganti pilihan hidup · sekali saja</span>
-    <h2>Sudah masuk bulan ke-2 — pilihanmu terasa?</h2>
-    <p><small>Biaya pindah Rp200.000. Pilih baru, atau tutup saja kalau mau tetap. Setelah ini tidak bisa ganti lagi.</small></p>
+    <span class="kind">Ganti pilihan hidup · 1× tiap bulan</span>
+    <h2>Pilihan hidupmu masih cocok?</h2>
+    <p><small>Biaya pindah Rp200.000. Pilih baru, atau tutup saja kalau mau tetap. Bisa ganti lagi bulan depan (sekali tiap bulan).</small></p>
     <div class="card" style="border-left:5px solid var(--biru)"><small>Biaya hidup <b>${rp(livingNow)}/bln</b> · gaji <b>${rp(job.gaji)}</b> · sisa per gajian <b style="${sisaNow < 0 ? 'color:var(--merah)' : ''}">${rp(sisaNow)}</b></small></div>
     ${blocks}
     <button class="btn btn-primary btn-block" data-act="chstart-save" style="margin-top:12px">Pindah sekarang (Rp200.000)</button>
@@ -731,7 +731,7 @@ function showAssets() {
   openModal(`
     <span class="kind">Aset</span>
     <h2>Toko barang</h2>
-    <p><small>Harga standar pasar. Tunai kalau uangnya ada; kalau tidak, kredit: DP 20% sekarang, sisanya dicicil tiap gajian dengan bunga 1,2–2%/bulan dan tenor 12–60 bulan. Cicilan yang tidak tertutup kena denda telat Rp150.000 di gajian berikutnya. Jual dapat 50% harga (dipakai melunasi sisa kredit).</small></p>
+    <p><small>Harga standar pasar. Tunai kalau uangnya ada; kalau tidak, kredit: DP 20% sekarang, sisanya dicicil tiap gajian dengan bunga 1,2–2%/bulan dan tenor 12–60 bulan. Cicilan yang tidak tertutup kena denda telat Rp300.000 di gajian berikutnya. Jual dapat 50% harga (dipakai melunasi sisa kredit).</small></p>
     <div class="stack" style="margin:12px 0 16px">${rows}</div>
     <button class="btn btn-ghost btn-block" data-act="closesheet">Tutup</button>
   `)
@@ -780,20 +780,21 @@ function showRules() {
         <li><b>Petak</b>: belanja (kartu dilema), tagihan, kejadian (musibah/rezeki), arisan, bank, warung.</li>
         <li><b>Lewat tanggal 25</b>: gaji masuk, lalu yang dipotong hanya biaya hidup (sesuai pilihan awalmu: tempat tinggal + transportasi + makan), bunga pinjol, dan cicilan barang. Tidak ada tagihan wajib otomatis.</li>
         <li><b>Profesi diundi sistem</b> — kamu tidak memilih, dan tiap profesi punya penghasilan, hati awal, dan risiko sendiri. Penghasilan mengikuti riset 2026: ASN Rp6,5 jt (hati awal 7) · karyawan Rp5,4 jt (hati 5, UMP DKI) · guru PNS Rp5,8 jt (hati 6) · guru PPPK Rp4,6 jt (hati 6) · guru swasta Rp3,0 jt (hati 4) · guru honorer Rp1,0 jt (hati 3, rata-rata BPS 2025) · ojol Rp3,5–6,8 jt tidak tetap, potong bensin &amp; servis Rp800rb (hati 4) · pedagang Rp2,5–4,5 jt tidak tetap (hati 4). Semua mulai dengan uang Rp2 jt, tanpa cicilan — modalnya sama, penghasilannya tidak.</li>
-        <li><b>Uang kurang?</b> Aset dijual otomatis 50%. Masih kurang → gagal bayar: hati −2 dan skor −Rp1 juta.</li>
-        <li><b>Hati</b> 0–10. Hati habis → musibah berat, hati kembali ke 2.</li>
+        <li><b>Uang kurang?</b> Aset dijual otomatis 50%. Masih kurang → <b>gagal bayar</b>: hati −2 dan denda skor berjenjang (ke-1 Rp300rb, ke-2 Rp500rb, ke-3 dst Rp700rb; total paling banyak Rp5 jt). Gagal bayar dihitung sekali per giliran.</li>
+        <li><b>Hati</b> 0–10. Hati habis → <b>restrukturisasi</b>: hati kembali ke 2, pinjol digabung jadi satu berbunga 5%/bulan, cicilan barang ditunda satu gajian.</li>
         <li><b>Pinjol</b> maksimal 2 aktif, bunga 8–15% per bulan.</li>
-        <li><b>Barang</b> berharga pasar (HP Rp3,5 jt, motor Rp18 jt, rumah Rp350 jt). Beli tunai kalau ada uang; kalau tidak, <b>kredit</b>: DP 20% sekarang, sisanya dicicil 12–60 bulan dengan bunga 1,2–2%/bulan. Cicilan yang tidak tertutup kena <b>denda telat Rp150.000</b> di gajian berikutnya. Jual dapat 50% harga (dipakai melunasi sisa kredit).</li>
+        <li><b>Barang</b> berharga pasar (HP Rp3,5 jt, motor Rp18 jt, rumah Rp350 jt). Beli tunai kalau ada uang; kalau tidak, <b>kredit</b>: DP 20% sekarang, sisanya dicicil 12–60 bulan dengan bunga 1,2–2%/bulan. Cicilan yang tidak tertutup kena <b>denda telat Rp300.000</b> di gajian berikutnya. Jual dapat 50% harga (dipakai melunasi sisa kredit).</li>
+        <li><b>Risiko profesi</b>: mulai gajian ke-2, lalu tiap 3 gajian (bulan 2, 5, 8, …) profesi mengundi satu kartu risikonya sendiri.</li>
         <li><b>Arisan</b>: setor Rp300.000 tiap mendarat, pool cair di Rp900.000. 2 dari 6 kartu membuat satu pemain membawa pulang semuanya.</li>
         <li><b>Kebijakan pemerintah</b>: tiap gajian pemerintah mengeluarkan satu kebijakan — BBM naik, subsidi BBM dicabut, tarif listrik naik, LPG 3 kg langka, pajak kendaraan naik, bansos cair, BBM turun. Berlaku untuk <b>semua pemain</b> saat masing-masing gajian, bukan hanya yang mendarat di satu petak. Sebagian hanya kena pemilik kendaraan (motor / motor anak). Lihat di strip atas papan sebelum gajian dan di slip gajian.</li>
-        <li>Selesai setelah setiap pemain melewati gajian sebanyak <b>lama permainan</b> (1–6 bulan · <b>default 3</b>). <b>Skor = kekayaan bersih</b> (kas + aset − sisa cicilan − hutang) <b>+ hati × Rp200.000</b> − gagal bayar × Rp1.000.000. Aset kredit dihitung seharga pasar dikurangi sisa cicilannya, jadi bunga kredit benar-benar memotong skor.</li>
+        <li>Selesai setelah setiap pemain melewati gajian sebanyak <b>lama permainan</b> (1–6 bulan · <b>default 3</b>). <b>Skor = kekayaan bersih</b> (kas + aset − sisa cicilan − hutang) <b>+ hati × Rp200.000</b> − denda gagal bayar berjenjang. Aset kredit dihitung seharga pasar dikurangi sisa cicilannya, jadi bunga kredit benar-benar memotong skor.</li>
       </ul>
       <h3>Tips</h3>
       <ul>
-        <li>Transportasi mengikuti profesi: ojol wajib motor (tidak bisa sepeda). Mulai bulan ke-2 kamu boleh <b>ganti pilihan hidup sekali</b> (biaya pindah Rp200rb) — atau tetap.</li>
-        <li>Sisa rutin cuma ±Rp100rb tiap gajian. Yang menaikkan skor: hati yang dijaga dan aset yang tidak dicicil.</li>
+        <li>Transportasi mengikuti profesi: ojol wajib motor (tidak bisa sepeda). Mulai bulan ke-2 kamu boleh <b>ganti pilihan hidup sekali tiap bulan</b> (biaya pindah Rp200rb).</li>
+        <li>Pilihan hidupmu menentukan sisa tiap gajian. Sisa rutin ±Rp1,5 jt kalau pilih standar — lebih kalau hemat, lebih tipis kalau nyaman.</li>
         <li>Kredit itu mahal: sepeda Rp1,5 jt kalau dicicil 12 bulan jadi ±Rp1,79 jt. Beli tunai kalau bisa.</li>
-        <li>Satu poin hati = Rp200.000 di skor. Hati habis = musibah berat Rp1 jt.</li>
+        <li>Satu poin hati = Rp200.000 di skor. Hati habis = restrukturisasi (bukan tamat).</li>
         <li>Arisan Rp300rb itu pilihan: menolong saat pool cair ke kamu, menyiksa saat kamu yang kepepet.</li>
       </ul>
     </div>

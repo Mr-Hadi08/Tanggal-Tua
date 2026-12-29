@@ -70,9 +70,8 @@ test('denda telat tidak kena kalau hasil jual menutup cicilan', () => {
   const text = r.state.log.map((e) => e.text).join('\n')
   assert.ok(!text.includes('belum tertutup'), 'tidak boleh ada denda telat:\n' + text)
   assert.ok(!np.lateFees, 'lateFees harus kosong')
-  // gaji 6,5 jt − hidup 6,4 jt = 100 rb; sisa kredit 500 rb; jual hp 1,75 jt − 500 rb = 1,25 jt
-  // terpakai 400 rb untuk cicilan → 850 rb tersisa, bukan hangus.
-  assert.equal(np.money, 850_000)
+  // gaji karyawan 5,4 jt − hidup 4,45 jt = 950 rb; sisa kredit 500 rb dibayar dari itu → 450 rb.
+  assert.equal(np.money, 450_000)
   assert.equal(np.fails, 0)
 })
 

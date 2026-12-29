@@ -277,9 +277,9 @@ const kebijakan         = [
 // Semua pemain mulai sebagai perantau dengan modal Rp2 jt. Sebelum lempar dadu
 // pertama, tiap pemain memilih: tempat tinggal, transportasi, makan & biaya hidup.
 // Tiap opsi memotong modal (DP/belanja awal), menambah biaya hidup per gajian,
-// dan sebagian ikut mengubah hati. default (kost + ojol + warteg) = 6,4 jt/bln,
-// sama dengan biaya hidup tetap sebelumnya.
-export const LIVING_BASE = 4_250_000
+// dan sebagian ikut mengubah hati. default (kost + ojol + warteg) = 5,35 jt/bln
+// pada gaji acuan Rp6,5 jt (LIVING_BASE diturunkan 4,25 → 3,2 jt, 30 Des 2026).
+export const LIVING_BASE = 3_200_000
 
 export const STARTUP_CHOICES                                  = {
   tempat_tinggal: [

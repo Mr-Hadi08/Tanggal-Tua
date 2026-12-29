@@ -194,11 +194,12 @@ test('awal permainan: modal sama Rp2 jt, tanpa cicilan; gaji & biaya hidup beda 
 test('biaya hidup: satu angka tetap untuk semua pemain (pilihan gaya hidup dihapus total)', () => {
   // Keputusan pemilik 26 Des 2026: tombol Hemat/Wajar/Sultan dihapus, lalu
   // 26 Des juga sisa datanya dibuang dari engine. Tinggal satu konstanta.
-  assert.equal(LIVING_COST, 6_400_000)
+  // 30 Des 2026: LIVING_BASE diturunkan (4,25 → 3,2 jt) → default Rp5,35 jt.
+  assert.equal(LIVING_COST, 5_350_000)
   assert.equal(monthlyBill(1, false).total, LIVING_COST)
   assert.equal(monthlyBill(1, false).living, LIVING_COST)
   // Mode brutal: inflasi bertambah Rp200.000 tiap bulan
-  assert.equal(monthlyBill(2, true).total, 6_600_000)
+  assert.equal(monthlyBill(2, true).total, 5_550_000)
   // Tidak ada pemain yang menyimpan pilihan gaya hidup lagi.
   for (const p of newGame(5, 3).players) assert.equal('lifestyle' in p, false, 'field lifestyle harus hilang')
 })
@@ -225,11 +226,15 @@ test('tidak ada tagihan wajib otomatis: gajian hanya memotong biaya hidup, pinjo
     if (t.phase === 'AWAIT_ROLL') t = applyIntent(t, cur.id, { type: 'roll' }).state
     else if (t.phase === 'AWAIT_CARD') t = applyIntent(t, cur.id, { type: 'choose_option', optionIndex: 0 }).state
     else t = applyIntent(t, cur.id, { type: 'end_turn' }).state
-    for (const e of t.log.slice(beforeLen)) if (e.text.includes('dibayar')) seen.push(e.text)
+    for (const e of t.log.slice(beforeLen)) {
+      if (!e.text.includes('dibayar')) continue
+      if (e.text.startsWith('Risiko profesi:')) continue // judul kartu bisa memuat kata "dibayar"
+      seen.push(e.text)
+    }
   }
   assert.ok(seen.some((x) => x.includes('Biaya hidup')), 'harus ada log pembayaran biaya hidup')
   assert.ok(!seen.some((x) => x.includes('Tagihan wajib')), 'tidak boleh ada tagihan wajib otomatis')
-  assert.ok(seen.every((x) => x.includes('Biaya hidup') || x.includes('Bunga pinjol') || x.includes('Cicilan')), 'potongan rutin hanya dari biaya hidup/pinjol/cicilan')
+  assert.ok(seen.every((x) => x.includes('Biaya hidup') || x.includes('Bunga pinjol') || x.includes('Cicilan') || x.includes('Bensin & servis') || x.includes('Denda telat')), 'potongan rutin hanya dari biaya hidup/pinjol/cicilan')
   // Saldo tipis tidak lagi memotong hati (aturan saldo < Rp500rb dihapus).
   for (const q of t.players) assert.equal('lifestyle' in q, false, 'tidak ada pilihan gaya hidup di state')
 })

@@ -121,8 +121,14 @@ export interface PlayerState {
   livingCost: number
   /** ID opsi pilihan awal yang dipakai (tempat tinggal, transportasi, makan). */
   startupChoices: string[]
-  /** Sudah memakai jatah ganti pilihan hidup di bulan ke-2? */
-  startupChanged?: boolean
+  /** Efek hati pilihan hidup yang sedang berlaku (buku besar: hati = dasar + ini). */
+  lifestyleHeart?: number
+  /** Lap terakhir saat ganti pilihan hidup dipakai — boleh ganti 1× tiap bulan. */
+  startupChangedLap?: number
+  /** Turn terakhir yang sudah dihitung gagal bayar — maksimal 1 hitungan per giliran. */
+  lastFailTurn?: number
+  /** Sisa gajian yang cicilan barangnya ditunda (restrukturisasi saat hati habis). */
+  gracePaydays?: number
 }
 
 export interface LogEntry {
