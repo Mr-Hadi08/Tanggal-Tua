@@ -101,7 +101,7 @@ test('ganti preferensi hidup: boleh mulai bulan ke-2, sekali tiap bulan, ada bia
   assert.ok(r.ok, r.error)
   const after = r.state.players.find((q) => q.id === p.id)!
   assert.equal(after.startupChoices[1], 'tr_sepeda')
-  assert.equal(after.money, before.money - 200_000, 'bayar biaya pindah Rp200rb')
+  assert.equal(after.money, before.money, 'turun gaya hidup gratis (30 Des 2026)')
   assert.ok(after.livingCost < before.livingCost, 'biaya hidup turun setelah pindah ke sepeda')
   assert.equal(after.startupChangedLap, 1, 'jatah bulan 1 terpakai')
 

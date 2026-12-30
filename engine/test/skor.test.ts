@@ -20,9 +20,10 @@ test('kekayaan bersih: kas + ekuitas aset − hutang', () => {
   assert.equal(netWorth(pl({ loans: [{ id: 'l', principal: 500_000, rate: 0.12 }] })), 1_500_000)
 })
 
-test('skor = kekayaan bersih + hati×200rb − denda gagal bayar berjenjang', () => {
-  // 30 Des 2026: denda berjenjang — ke-1 Rp300rb, ke-2 Rp500rb, ke-3 dst Rp700rb,
-  // total dibatasi Rp5 jt. Hati tetap Rp200rb per poin.
+test('skor = kekayaan bersih + hati×200rb − denda gagal bayar berjenjang − restrukturisasi', () => {
+  // 29 Des 2026: bobot hati kembali ke Rp200rb. Percobaan Rp400rb (v2.2)
+  // membuat bot mengejar gaya hidup mahal demi hati: gagal bayar 8.190 vs
+  // 4.743 (200 seed × 6 kursi, 12 bulan), skor negatif 595 vs 305.
   const p = pl({ money: 1_000_000, heart: 7, fails: 1 })
   assert.equal(score(p), 1_000_000 + 7 * HEART_VALUE - FAIL_PENALTY)
   assert.equal(HEART_VALUE, 200_000)

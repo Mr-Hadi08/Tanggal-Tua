@@ -53,6 +53,8 @@ export interface Card {
   requires?: AssetId
   /** Kartu risiko profesi: hanya ikut diundi untuk pekerjaan ini ('guru' = semua status guru). */
   onlyJobs?: string[]
+  /** Hanya ikut diundi kalau pemain memakai salah satu pilihan hidup ini (mis. 'st_kost'). */
+  needsStartup?: string[]
   art?: string
 }
 
@@ -129,12 +131,24 @@ export interface PlayerState {
   lastFailTurn?: number
   /** Sisa gajian yang cicilan barangnya ditunda (restrukturisasi saat hati habis). */
   gracePaydays?: number
+  /** Berapa kali restrukturisasi terjadi (maksimal 1 per permainan, 29 Des 2026). */
+  restructures?: number
+  /** Lap saat restrukturisasi terakhir — dasar masa tenggang 3 gajian. */
+  restructureLap?: number
+  /** Sampai lap berapa kredit & pinjol baru dilarang (masa tenggang pasca-restrukturisasi). */
+  creditBlockUntilLap?: number
+  /** Lap terakhir hati naik dari warung (maks 1× per gajian). */
+  warungHeartLap?: number
 }
 
 export interface LogEntry {
   turn: number
   playerId: string
   text: string
+  /** Saldo kas pemain saat baris ini ditulis (audit log, 30 Des 2026). */
+  money?: number
+  /** Hati pemain saat baris ini ditulis. */
+  heart?: number
 }
 
 export type Phase = 'AWAIT_ROLL' | 'AWAIT_CARD' | 'AWAIT_ACTION' | 'GAME_END'

@@ -13,8 +13,8 @@ const a = (asset         )         => ({ kind: 'asset', value: 0, asset })
 // Ambil barang dengan kredit (DP sekarang, sisanya dicicil tiap gajian).
 const cr = (asset         )         => ({ kind: 'credit', value: 0, asset })
 
-const t = (id        , title        , text        , money        )       => ({
-  id, type: 'tagihan', title, text, effects: [m(money)]
+const t = (id        , title        , text        , money        , needsStartup           )       => ({
+  id, type: 'tagihan', title, text, effects: [m(money)], ...(needsStartup ? { needsStartup } : {})
 })
 
 const mu = (id        , title        , text        , effects          )       => ({
@@ -37,14 +37,14 @@ const dl = (id        , title        , a     , b     )       => ({
 const tagihan         = [
   t('tag_listrik_ac', 'AC nyala terus', 'Tagihan listrik melonjak.', -350_000),
   t('tag_wifi', 'Wifi ngebut, jarang dipakai', 'Tetap ditagih penuh.', -350_000),
-  t('tag_kos_naik', 'Kos naik harga', 'Kenaikan mulai bulan ini.', -1_500_000),
+  t('tag_kos_naik', 'Kos naik harga', 'Kenaikan mulai bulan ini.', -1_500_000, ['st_kost']),
   t('tag_cicilan_hp', 'Cicilan HP', 'HP lama belum lunas, HP baru sudah di tangan.', -800_000),
-  t('tag_bensin', 'Bensin naik', 'Seminggu dua kali isi.', -200_000),
+  t('tag_bensin', 'Bensin naik', 'Seminggu dua kali isi.', -200_000, ['tr_motor_bekas', 'tr_motor_baru']),
   t('tag_kuota', 'Kuota habis di tengah bulan', 'Beli paket darurat.', -150_000),
   t('tag_spp', 'Uang sekolah', 'Jatuh tempo minggu ini.', -1_200_000),
-  t('tag_kontrakan', 'Kontrakan', 'Pemilik kos menelepon pagi-pagi.', -1_800_000),
+  t('tag_kontrakan', 'Kontrakan', 'Pemilik kos menelepon pagi-pagi.', -1_800_000, ['st_kontrakan']),
   t('tag_gigi', 'Gigi sakit', 'Tambal gigi tidak bisa ditunda.', -600_000),
-  t('tag_servis_motor', 'Motor minta diservis', 'Rem blong, harus dibenahi.', -450_000),
+  t('tag_servis_motor', 'Motor minta diservis', 'Rem blong, harus dibenahi.', -450_000, ['tr_motor_bekas', 'tr_motor_baru']),
   t('tag_iuran_rt', 'Iuran RT', 'Bulan ini plus sumbangan 17-an.', -250_000),
   t('tag_asuransi', 'Asuransi kesehatan', 'Auto-debet diam-diam.', -400_000),
   t('tag_pajak', 'Pajak tahunan', 'Surat cinta dari negara.', -900_000),
@@ -52,11 +52,11 @@ const tagihan         = [
   t('tag_laundry', 'Laundry menumpuk', 'Tiga minggu tanpa cuci.', -100_000),
   t('tag_obat', 'Obat di apotek', 'Anak demam seminggu.', -300_000),
   t('tag_kartu_kredit', 'Tagihan kartu', 'Minimum payment dulu.', -1_000_000),
-  t('tag_tambal_ban', 'Ban bocor di jalan tol', 'Tambal plus derek.', -350_000),
+  t('tag_tambal_ban', 'Ban bocor di jalan tol', 'Tambal plus derek.', -350_000, ['tr_motor_bekas', 'tr_motor_baru']),
   t('tag_pinjaman_kantor', 'Potongan kantor', 'Kasbon bulan lalu dipotong.', -700_000),
   t('tag_paket', 'Paket COD', 'Barang yang sudah lupa dipesan.', -180_000),
   t('tag_pulsa', 'Pulsa habis', 'Nomor penting dipakai telepon.', -80_000),
-  t('tag_kos_sampah', 'Iuran sampah kos', 'Dibayar setahun penuh.', -600_000)
+  t('tag_kos_sampah', 'Iuran sampah kos', 'Dibayar setahun penuh.', -600_000, ['st_kost'])
 ]
 
 const musibah         = [
@@ -199,6 +199,12 @@ musibah.push(
   { ...mu('mus_asn_dinas', 'Dinas luar kota', 'Tiket dan penginapan bayar sendiri dulu.', [m(-250_000)]), onlyJobs: ['asn'] },
   { ...mu('mus_asn_tukin', 'Tunjangan kinerja telat', 'Ada berkas yang belum ditandatangani.', [m(-400_000)]), onlyJobs: ['asn'] },
   { ...mu('mus_guru_revisi', 'Rapat kurikulum sampai malam', 'Nilai rapor harus selesai besok.', [h(-1)]), onlyJobs: ['guru'] },
+  { ...mu('mus_guru_wali', 'Diminta jadi wali kelas', 'Tugas tambahan tanpa honor.', [m(-200_000)]), onlyJobs: ['guru'] },
+  { ...mu('mus_guru_seragam', 'Patungan seragam kegiatan sekolah', 'Anak-anak butuh seragam baru.', [m(-350_000)]), onlyJobs: ['guru'] },
+  { ...mu('mus_guru_ekskul', 'Membimbing ekskul tanpa honor', 'Sore habis di sekolah, hati lelah.', [h(-1)]), onlyJobs: ['guru'] },
+  { ...mu('mus_guru_spp', 'Menalangi SPP murid yang belum bayar', 'Kasih tempo dulu, ditagih belakangan.', [m(-300_000)]), onlyJobs: ['guru'] },
+  { ...mu('mus_pppk_kontrak', 'Evaluasi kontrak PPPK', 'Berkas perpanjangan belum beres, honor tertunda.', [m(-400_000)]), onlyJobs: ['guru_pppk'] },
+  { ...mu('mus_pns_skp', 'Penilaian SKP tahunan', 'Ada target kinerja yang belum tercapai.', [m(-250_000)]), onlyJobs: ['guru_pns'] },
   { ...mu('mus_honorer_telat', 'Honor belum turun', 'Kantor bilang minggu depan.', [m(-300_000)]), onlyJobs: ['guru_honorer'] }
 )
 

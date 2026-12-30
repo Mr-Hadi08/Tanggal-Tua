@@ -31,7 +31,7 @@ Host membuat room (kode 6 huruf), teman membuka alamat yang sama (atau `/?room=K
 
 ```
 PRD.md                 dokumen produk hidup (v1.0)
-docs/test-report.txt   hasil test terakhir (87 lulus)
+docs/test-report.txt   hasil test terakhir (100 lulus)
 docs/sim-report.md     hasil simulasi keseimbangan terakhir (400 game)
 engine/                sumber logika permainan (TypeScript)
   src/                 types, rng, jobs, cards, assets, board, engine, bot, sim
@@ -100,4 +100,4 @@ Batasan paket gratis: layanan tidur setelah 15 menit tanpa lalu lintas masuk (ba
 ## Catatan
 
 - Semua nama, teks kartu, papan, dan aturan ditulis baru untuk projek ini.
-- Simulasi terakhir (v2.0, 29 Des 2026; 400 game, 3 bulan, bot normal, 4 kursi): gagal bayar 86,5% game, 0,69× per pemain, skor rata-rata Rp3,06 jt; 6 bulan: gagal bayar 95% game, 1,71× per pemain, skor Rp4,70 jt. Win rate 3 bulan: ASN 85%, guru PNS 79%, karyawan 15,5%, guru PPPK 12,5%, pedagang 5%, guru swasta 2%, ojol 1%, honorer 0%.
+- Simulasi terakhir (v2.3, 30 Des 2026; 200 seed × 6 kursi, bot normal, 12 bulan): gagal bayar 95,0% game (4.634×, dari 6.146× di v2.2), restrukturisasi 1.196, ganti pilihan hidup 925, median skor Rp10,69 jt, skor negatif 310/1.200. Win rate 12 bulan: ASN 75, guru PNS 61, karyawan 38, guru PPPK 21, pedagang 4, guru swasta 1, honorer 0, ojol 0. Angka v2.0 (400 game): 3 bulan gagal bayar 86,5% game, skor rata-rata Rp3,06 jt; 6 bulan 95%, Rp4,70 jt.
