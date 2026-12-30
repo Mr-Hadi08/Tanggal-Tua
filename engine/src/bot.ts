@@ -1,7 +1,7 @@
 // Bot heuristik. Dipakai untuk simulasi keseimbangan dan (nanti) mode solo vs AI.
 // Deterministik: keputusan hanya bergantung pada state dan level bot.
 
-import { applyIntent, ASSET_PRICES, ASSET_BY_ID, ASSETS, MAX_LOANS, score, totalDebt, totalCredit, allowedOptions, HEART_VALUE, inCreditBlock, NUMPANG_HEART_EVERY, scaleLiving, startupOption, LIVING_BASE } from './engine.ts'
+import { applyIntent, ASSET_PRICES, ASSET_BY_ID, ASSETS, MAX_LOANS, score, totalDebt, totalCredit, allowedOptions, HEART_VALUE, inCreditBlock, NUMPANG_HEART_EVERY, scaleLiving, startupOption, LIVING_BASE, PRESTIGE_VALUE, PRESTIGE_OF } from './engine.ts'
 import { jobById } from './jobs.ts'
 import { creditPlan } from './assets.ts'
 import type { AssetId, GameState, Intent, Result } from './types.ts'
@@ -55,11 +55,15 @@ export function bestLifestyle(s: GameState, p: GameState['players'][number], lev
   const cur = p.startupChoices ?? []
   const gaji = jobById(p.jobId).gaji
   // Sisa minimal tiap gajian untuk kartu, tagihan, dan kejadian.
-  const room = gaji - 900_000
+  // 30 Des 2026: dinaikkan 900rb → 1,5 jt (bantalan kas). Ablation 200 seed × 6
+  // kursi × 12 bulan: gagal bayar 4.634 → 4.506, skor negatif 310 → 165, dan
+  // 214 pemain naik paket (tanpa bantalan 0). Bantalan lebih menentukan daripada
+  // nilai gengsinya.
+  const room = gaji - 1_500_000
   // Nilai bulanan efektif: hati × HEART_VALUE − biaya hidup. Numpang saudara
   // tidak lagi punya penalti hati berkala (dihapus 30 Des 2026).
   const val = (x: { id: string; heart: number; monthly: number }) =>
-    x.heart * HEART_VALUE - x.monthly - (x.id === 'st_numpang' && NUMPANG_HEART_EVERY > 0 ? HEART_VALUE / NUMPANG_HEART_EVERY : 0)
+    x.heart * HEART_VALUE - x.monthly - (x.id === 'st_numpang' && NUMPANG_HEART_EVERY > 0 ? HEART_VALUE / NUMPANG_HEART_EVERY : 0) + (PRESTIGE_OF[x.id] ?? 0) * PRESTIGE_VALUE
   const livingOf = (ids: string[]) =>
     scaleLiving(LIVING_BASE + ids.reduce((a, id) => a + (startupOption(id)?.monthly ?? 0), 0), gaji)
   const lists = CATS.map((c) => allowedOptions(c, p.jobId))

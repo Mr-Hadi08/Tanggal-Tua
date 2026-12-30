@@ -258,10 +258,24 @@ export function netWorth(p             )         {
   return p.money + assetEquity(p) - totalDebt(p)
 }
 
-// Skor akhir = kekayaan bersih + hati berbobot − denda gagal bayar berjenjang.
+// Skor akhir = kekayaan bersih + hati berbobot + gengsi − denda gagal bayar berjenjang.
 // Keputusan pemilik 26 Des 2026: peringkat dari kekayaan bersih, bukan kas mentah.
+// Sumbu gengsi (30 Des 2026): tiap gajian pemain dapat poin gengsi dari paket
+// hidupnya (numpang 0 · kost 1 · kontrakan 2 · KPR 4; sepeda/ojol 0 · motor
+// bekas 1 · motor baru 2; masak 0 · warteg 1 · kafe 2). 200 seed × 6 kursi × 12
+// bulan: tanpa gengsi 0 dari 925 pemain naik paket; gengsi 500rb + bot bantalan
+// Rp1,5 jt → 214 naik, gagal bayar 4.506 (v2.3 4.634), skor negatif 165 (dari 310).
+export const PRESTIGE_VALUE = 500_000
+export const PRESTIGE_OF                         = {
+  st_numpang: 0, st_kost: 1, st_kontrakan: 2, st_rumah_kpr: 4,
+  tr_sepeda: 0, tr_ojol: 0, tr_motor_bekas: 1, tr_motor_baru: 2,
+  mk_masak: 0, mk_warteg: 1, mk_kafe: 2
+}
+export function prestigeOf(ids          )         {
+  return (ids ?? []).reduce((a, id) => a + (PRESTIGE_OF[id] ?? 0), 0)
+}
 export function score(p             )         {
-  return netWorth(p) + p.heart * HEART_VALUE - failPenalty(p.fails) - (p.restructures ?? 0) * RESTRUCTURE_PENALTY
+  return netWorth(p) + p.heart * HEART_VALUE + (p.prestige ?? 0) * PRESTIGE_VALUE - failPenalty(p.fails) - (p.restructures ?? 0) * RESTRUCTURE_PENALTY
 }
 
 export function monthOf(s           , p              = currentPlayer(s))         {
@@ -541,6 +555,10 @@ function payday(s           )          {
 
   payMoney(s, p, -bill.total)
   log(s, p.id, `Biaya hidup Rp${bill.total.toLocaleString('id-ID')} dibayar${bill.inflation ? ` (termasuk inflasi Rp${bill.inflation.toLocaleString('id-ID')})` : ''}.`)
+
+  // Gengsi (30 Des 2026): tiap gajian poin gengsi dari paket hidup bertambah.
+  p.prestige = (p.prestige ?? 0) + prestigeOf(p.startupChoices)
+  log(s, p.id, `Gengsi +${prestigeOf(p.startupChoices)} poin (total ${p.prestige}).`)
 
   // Numpang saudara: penalti hati berkala DIHAPUS 30 Des 2026 (lihat
   // NUMPANG_HEART_EVERY). Dulu hati −1 tiap 2 gajian; ablation menunjukkan

@@ -139,6 +139,8 @@ export interface PlayerState {
   creditBlockUntilLap?: number
   /** Lap terakhir hati naik dari warung (maks 1× per gajian). */
   warungHeartLap?: number
+  /** Poin gengsi terkumpul (30 Des 2026): bertambah tiap gajian sesuai paket hidup. */
+  prestige?: number
 }
 
 export interface LogEntry {

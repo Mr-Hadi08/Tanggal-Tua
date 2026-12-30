@@ -188,24 +188,48 @@ const pinjol         = [
 // ---------- kartu risiko profesi ----------
 // Ber-onlyJobs: hanya ikut diundi untuk pekerjaan itu ('guru' = semua status guru).
 // Keputusan pemilik 29 Des 2026: tiap pekerjaan punya risiko sendiri.
+// 30 Des 2026: tiap pekerjaan ditambah 1–3 kartu sendiri. Hitungan 200 seed × 6
+// kursi: guru PNS/PPPK/swasta berbagi 6 kartu yang sama ("Rapat kurikulum sampai
+// malam" 121–167×) — kartu risiko jadi jadwal tetap, bukan kejutan.
 musibah.push(
   { ...mu('mus_ojol_mogok_jam', 'Motor mogok di jam sibuk', 'Derek dan servis mendadak.', [m(-250_000)]), onlyJobs: ['ojol'] },
   { ...mu('mus_ojol_suspend', 'Akun driver kena suspend', 'Ada laporan pembeli, penghasilan berhenti seharian.', [m(-400_000), h(-1)]), onlyJobs: ['ojol'] },
   { ...mu('mus_ojol_ban', 'Ban bocor di tengah orderan', 'Tambal ban, orderan batal.', [m(-150_000)]), onlyJobs: ['ojol'] },
+  { ...mu('mus_ojol_komplain', 'Penumpang komplain, akun kena blokir', 'Sehari tidak bisa narik.', [h(-1)]), onlyJobs: ['ojol'] },
+  { ...mu('mus_ojol_bensin_antre', 'Antre bensin dua jam', 'Jam berangkat habis di SPBU.', [m(-100_000), h(-1)]), onlyJobs: ['ojol'] },
   { ...mu('mus_pedagang_sepi', 'Dagangan sepi, stok basi', 'Sehari tidak laku, barang kedaluwarsa.', [m(-400_000)]), onlyJobs: ['pedagang'] },
   { ...mu('mus_pedagang_gerobak', 'Gerobak rusak', 'Roda patah, harus ke bengkel.', [m(-300_000)]), onlyJobs: ['pedagang'] },
+  { ...mu('mus_pedagang_gusur', 'Lapak digusur satpol', 'Barang disita, harus cari tempat baru.', [m(-350_000), h(-1)]), onlyJobs: ['pedagang'] },
+  { ...mu('mus_pedagang_piutang', 'Pelanggan langganan kabur', 'Catatan utang hilang bersama orangnya.', [m(-250_000)]), onlyJobs: ['pedagang'] },
   { ...mu('mus_karyawan_lembur', 'Lembur tanpa dibayar', 'Pulang malam, hitungan tidak masuk.', [h(-1)]), onlyJobs: ['karyawan'] },
   { ...mu('mus_karyawan_potong', 'Potongan kinerja', 'Penilaian bulan ini turun.', [m(-300_000)]), onlyJobs: ['karyawan'] },
+  { ...mu('mus_karyawan_phk', 'Ancaman PHK', 'Kantor memberlakukan efisiensi.', [h(-1)]), onlyJobs: ['karyawan'] },
+  { ...mu('mus_karyawan_shift', 'Shift malam mendadak', 'Tubuh kaget, jam tidur kacau.', [m(-150_000), h(-1)]), onlyJobs: ['karyawan'] },
+  { ...mu('mus_karyawan_kantor_pindah', 'Kantor pindah lokasi', 'Ongkos transportasi naik.', [m(-200_000)]), onlyJobs: ['karyawan'] },
   { ...mu('mus_asn_dinas', 'Dinas luar kota', 'Tiket dan penginapan bayar sendiri dulu.', [m(-250_000)]), onlyJobs: ['asn'] },
   { ...mu('mus_asn_tukin', 'Tunjangan kinerja telat', 'Ada berkas yang belum ditandatangani.', [m(-400_000)]), onlyJobs: ['asn'] },
+  { ...mu('mus_asn_lembur', 'Lembur acara dinas', 'Rapat dan gladi bersih sampai malam.', [h(-1)]), onlyJobs: ['asn'] },
+  { ...mu('mus_asn_potongan', 'Potongan gaji karena terlambat', 'Absensi dicatat mesin sidik jari.', [m(-200_000)]), onlyJobs: ['asn'] },
   { ...mu('mus_guru_revisi', 'Rapat kurikulum sampai malam', 'Nilai rapor harus selesai besok.', [h(-1)]), onlyJobs: ['guru'] },
   { ...mu('mus_guru_wali', 'Diminta jadi wali kelas', 'Tugas tambahan tanpa honor.', [m(-200_000)]), onlyJobs: ['guru'] },
   { ...mu('mus_guru_seragam', 'Patungan seragam kegiatan sekolah', 'Anak-anak butuh seragam baru.', [m(-350_000)]), onlyJobs: ['guru'] },
   { ...mu('mus_guru_ekskul', 'Membimbing ekskul tanpa honor', 'Sore habis di sekolah, hati lelah.', [h(-1)]), onlyJobs: ['guru'] },
   { ...mu('mus_guru_spp', 'Menalangi SPP murid yang belum bayar', 'Kasih tempo dulu, ditagih belakangan.', [m(-300_000)]), onlyJobs: ['guru'] },
+  { ...mu('mus_guru_pengawas', 'Jadi pengawas ujian tanpa honor', 'Sore terpakai di sekolah.', [h(-1)]), onlyJobs: ['guru'] },
+  { ...mu('mus_guru_dana', 'Dana kegiatan dititipkan ke guru', 'Uang kelas ditalangi dulu.', [m(-300_000)]), onlyJobs: ['guru'] },
+  { ...mu('mus_guru_murid_pindah', 'Murid pindah sekolah', 'Kelas makin sepi.', [h(-1), m(-150_000)]), onlyJobs: ['guru'] },
   { ...mu('mus_pppk_kontrak', 'Evaluasi kontrak PPPK', 'Berkas perpanjangan belum beres, honor tertunda.', [m(-400_000)]), onlyJobs: ['guru_pppk'] },
+  { ...mu('mus_pppk_tambahan', 'Ditunjuk petugas tambahan', 'Tugas administrasi menumpuk.', [m(-200_000)]), onlyJobs: ['guru_pppk'] },
+  { ...mu('mus_pppk_sertifikat', 'Sertifikat pendidik belum keluar', 'Honor profesional ditunda.', [m(-250_000)]), onlyJobs: ['guru_pppk'] },
   { ...mu('mus_pns_skp', 'Penilaian SKP tahunan', 'Ada target kinerja yang belum tercapai.', [m(-250_000)]), onlyJobs: ['guru_pns'] },
-  { ...mu('mus_honorer_telat', 'Honor belum turun', 'Kantor bilang minggu depan.', [m(-300_000)]), onlyJobs: ['guru_honorer'] }
+  { ...mu('mus_pns_mutasi', 'Mutasi ke sekolah lain', 'Jarak rumah jadi dua kali lipat.', [m(-400_000), h(-1)]), onlyJobs: ['guru_pns'] },
+  { ...mu('mus_pns_pangkat', 'Berkas kenaikan pangkat ditolak', 'Harus mengurus ulang dari awal.', [h(-1)]), onlyJobs: ['guru_pns'] },
+  { ...mu('mus_swasta_jam', 'Jam mengajar dipotong', 'Kelas digabung karena murid sepi.', [m(-400_000)]), onlyJobs: ['guru_swasta'] },
+  { ...mu('mus_swasta_yayasan', 'Yayasan menunda gaji', 'Bendahara bilang minggu depan.', [m(-350_000)]), onlyJobs: ['guru_swasta'] },
+  { ...mu('mus_swasta_tunjangan', 'Tunjangan semester tidak cair', 'Yayasan menunda pembayaran.', [m(-250_000)]), onlyJobs: ['guru_swasta'] },
+  { ...mu('mus_honorer_telat', 'Honor belum turun', 'Kantor bilang minggu depan.', [m(-300_000)]), onlyJobs: ['guru_honorer'] },
+  { ...mu('mus_honorer_jam', 'Jam pelajaran dikurangi', 'Sekolah kekurangan murid.', [m(-200_000)]), onlyJobs: ['guru_honorer'] },
+  { ...mu('mus_honorer_ganti', 'Menggantikan guru cuti tanpa upah', 'Jadwal padat, hati lelah.', [h(-1)]), onlyJobs: ['guru_honorer'] }
 )
 
 // ---------- kartu khusus aset ----------
