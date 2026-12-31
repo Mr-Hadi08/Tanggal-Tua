@@ -202,7 +202,7 @@ function renderSetup() {
 
   app.innerHTML = `
     <div class="row spread" style="margin-bottom:14px">
-      <h2 style="margin:0">Siapa yang main?</h2>
+      <h1 class="screen-title">Siapa yang main?</h1>
       <button class="btn btn-ghost" data-act="home">Batal</button>
     </div>
     <div class="stack-lg">
@@ -301,6 +301,7 @@ function renderGame() {
   ).join('')
 
   app.innerHTML = `
+    <h1 class="sr-only">Papan Tanggal Tua — ${esc(monthLabelOf(g, p))}, giliran ${esc(turnPlayer.name)}</h1>
     <div class="topbar">
       <div class="me">
         <div class="who">${esc(p.name)}<small>${esc(job.name)} · ${monthLabelOf(g, p)}</small></div>
@@ -455,7 +456,7 @@ function renderStartup() {
 
   app.innerHTML = `
     <div class="row spread" style="margin-bottom:10px">
-      <h2 style="margin:0">Pilih awal hidup</h2>
+      <h1 class="screen-title">Pilih awal hidup</h1>
       <button class="btn btn-ghost" data-act="home">Batal</button>
     </div>
     <div class="stack-lg">
@@ -1074,7 +1075,7 @@ function renderOnline() {
   const pre = S.joinCode || ''
   app.innerHTML = `
     <div class="row spread" style="margin-bottom:14px">
-      <h2 style="margin:0">Main online</h2>
+      <h1 class="screen-title">Main online</h1>
       <button class="btn btn-ghost" data-act="home">Batal</button>
     </div>
     <div class="stack-lg">
@@ -1380,7 +1381,7 @@ function renderSolo() {
 
   app.innerHTML = `
     <div class="row spread" style="margin-bottom:14px">
-      <h2 style="margin:0">Solo vs AI</h2>
+      <h1 class="screen-title">Solo vs AI</h1>
       <button class="btn btn-ghost" data-act="home">Batal</button>
     </div>
     <div class="stack-lg">

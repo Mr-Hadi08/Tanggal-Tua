@@ -58,6 +58,8 @@
 .eco .cell { display: grid; gap: 1px; text-align: center; border-radius: 10px; padding: 6px 4px; background: #fff; }
 .eco .cell b { font-size: .95rem; font-variant-numeric: tabular-nums; line-height: 1.15; }
 .eco .cell span { font-size: .6rem; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-soft); font-weight: 700; }
+/* v3.8: label strip 9,6 px → 11,2 px, tetap muat tiga kolom */
+@media (max-width: 559px) { .eco .cell span { font-size: .7rem; letter-spacing: .03em; } }
 .eco .cell.plus { background: rgba(63, 155, 82, .12); }
 .eco .cell.plus b { color: #2c7a3c; }
 .eco .cell.minus { background: rgba(228, 87, 46, .12); }
