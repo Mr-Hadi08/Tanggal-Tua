@@ -582,6 +582,7 @@ function showCard() {
       if (e.kind === 'debt') return `utang ${rp(e.value)}`
       if (e.kind === 'move') return `mundur ${Math.abs(e.value)} petak`
       if (e.kind === 'asset') return 'dapat ' + (ASSET_BY_ID[e.asset]?.name ?? e.asset)
+      if (e.kind === 'deposit') return `tabungan ${rp(e.value)} (+10% di gajian berikutnya)`
       if (e.kind === 'credit') {
         const d = ASSET_BY_ID[e.asset]
         return d ? 'kredit ' + d.name + ' (DP ' + rpShort(creditPlan(d).dp) + ', ' + rpShort(creditPlan(d).monthly) + '/bln)' : 'kredit'
@@ -597,6 +598,7 @@ function showCard() {
       if (e.kind === 'debt') return `utang ${rp(e.value)}`
       if (e.kind === 'move') return `mundur ${Math.abs(e.value)} petak`
       if (e.kind === 'asset') return 'dapat ' + (ASSET_BY_ID[e.asset]?.name ?? e.asset)
+      if (e.kind === 'deposit') return `tabungan ${rp(e.value)} (+10% di gajian berikutnya)`
       if (e.kind === 'credit') {
         const d = ASSET_BY_ID[e.asset]
         return d ? 'kredit ' + d.name + ' (DP ' + rpShort(creditPlan(d).dp) + ', ' + rpShort(creditPlan(d).monthly) + '/bln)' : 'kredit'

@@ -370,3 +370,17 @@ export const PINJOL_RATES: Record<string, number> = {
 export function deck(name: string): Card[] {
   return DECKS[name] ?? []
 }
+
+/** Kartu kotak bank (v3.9): menabung Rp500rb, cair +10% di gajian berikutnya. */
+export const BANK_TABUNGAN: Card = {
+  id: 'bank_tabungan',
+  type: 'kebijakan',
+  title: 'Kotak bank',
+  text: 'Kamu mendarat di bank. Mau menabung Rp500.000? Uangnya cair di gajian berikutnya dengan bunga 10%.',
+  options: [
+    { label: 'Tidak, simpan di kas', effects: [] },
+    { label: 'Menabung Rp500.000 (+10% di gajian berikutnya)', effects: [{ kind: 'deposit', value: 500_000 }] }
+  ]
+}
+
+export const BANK_DEPOSIT_RATE = 0.1

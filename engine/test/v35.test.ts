@@ -100,8 +100,8 @@ test('kebijakan: 12 kartu, cukup untuk 12 gajian', () => {
   assert.equal(new Set(s.policies).size, 12)
 })
 
-test('skor memuat gengsi × Rp500rb per poin', () => {
-  assert.equal(PRESTIGE_VALUE, 500_000)
+test('skor memuat gengsi × Rp250rb per poin (v3.9: turun dari Rp500rb)', () => {
+  assert.equal(PRESTIGE_VALUE, 250_000)
   const s = one(1, 'guru_pns')
   const p = s.players[0]
   const before = score(p)

@@ -27,14 +27,14 @@ test('skor = kekayaan bersih + hati×200rb − denda gagal bayar berjenjang − 
   const p = pl({ money: 1_000_000, heart: 7, fails: 1 })
   assert.equal(score(p), 1_000_000 + 7 * HEART_VALUE - FAIL_PENALTY)
   assert.equal(HEART_VALUE, 200_000)
-  assert.equal(FAIL_PENALTY, 300_000)
+  assert.equal(FAIL_PENALTY, 500_000)
   assert.equal(failPenalty(0), 0)
-  assert.equal(failPenalty(1), 300_000)
-  assert.equal(failPenalty(2), 800_000)
-  assert.equal(failPenalty(3), 1_500_000)
-  assert.equal(failPenalty(4), 2_200_000)
-  assert.equal(failPenalty(10), 5_000_000, 'denda gagal bayar dibatasi Rp5 jt')
-  assert.equal(failPenalty(50), 5_000_000)
+  assert.equal(failPenalty(1), 500_000)
+  assert.equal(failPenalty(2), 1_300_000)
+  assert.equal(failPenalty(3), 2_500_000)
+  assert.equal(failPenalty(4), 3_700_000)
+  assert.equal(failPenalty(10), 8_000_000, 'denda gagal bayar dibatasi Rp8 jt')
+  assert.equal(failPenalty(50), 8_000_000)
 })
 
 test('aset kredit: skor turun sebesar bunga, bukan seharga barang', () => {
@@ -69,7 +69,7 @@ test('arisan: setor Rp300rb, pool cair Rp900rb', () => {
 })
 
 test('denda telat cicilan: LATE_FEE tercatat saat cicilan tidak tertutup', () => {
-  assert.equal(LATE_FEE, 300_000)
+  assert.equal(LATE_FEE, 500_000)
   const s = setup({ seed: 12, maxMonths: 2, players: [{ id: 'a', name: 'A', jobId: 'karyawan' }, { id: 'b', name: 'B', jobId: 'karyawan' }] })
   s.policies = [] // tanpa kebijakan supaya uang tidak keburu habis sebelum cicilan jatuh tempo
   const p = s.players[s.current]

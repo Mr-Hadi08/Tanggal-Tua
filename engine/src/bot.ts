@@ -26,6 +26,12 @@ export function bestOption(s: GameState, level: BotLevel): number {
   if (opts.length === 0) return 0
   if (level === 'pemula') return 0 // pemula selalu ambil pilihan pertama
 
+  // Kotak bank (v3.9): menabung kalau kas masih lega setelah setoran.
+  if (s.pendingCard?.cardId === 'bank_tabungan') {
+    const dep = opts[1]?.effects.find((e) => e.kind === 'deposit')?.value ?? 0
+    return p.money > dep + 1_500_000 ? 1 : 0
+  }
+
   let best = 0
   for (let i = 1; i < opts.length; i++) {
     if (optionValue(opts[i].effects) > optionValue(opts[best].effects)) best = i

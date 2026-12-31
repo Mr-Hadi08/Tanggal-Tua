@@ -24,11 +24,11 @@ test('bot: pemain di paket termahal bisa turun walau saldo minus (dulu Roro terj
   const picks = bestLifestyle(s, p, 'normal')
   assert.ok(picks, 'harus ada kombinasi yang lebih murah')
   // Sejak penalti hati numpang dihapus (30 Des 2026), bot memilih paket termurah.
-  // Sejak gengsi (30 Des 2026, Rp500rb/poin) bot memilih motor bekas, bukan
-  // sepeda: motor bekas = 1 poin gengsi (+500rb) − Rp200rb/bulan = +300rb,
-  // sepeda = +1 hati (+200rb). Gengsi menang tipis.
+  // Sejak gengsi Rp500rb/poin (30 Des 2026) bot memilih motor bekas, bukan
+  // sepeda. Sejak v3.9 (gengsi Rp250rb/poin) motor bekas = 1 poin (+250rb) −
+  // Rp200rb/bulan = +50rb, sepeda = +1 hati (+200rb) → sepeda menang.
   assert.equal(picks!.tempat_tinggal, 'st_numpang')
-  assert.equal(picks!.transportasi, 'tr_motor_bekas')
+  assert.equal(picks!.transportasi, 'tr_sepeda')
 })
 
 test('bot: turun gaya hidup tetap diizinkan saat saldo minus — biaya pindah turun = 0', () => {

@@ -36,7 +36,7 @@ export interface Effect {
   needsAsset?: AssetId[]
 }
 
-export type EffectKind = 'money' | 'heart' | 'move' | 'debt' | 'asset' | 'credit'
+export type EffectKind = 'money' | 'heart' | 'move' | 'debt' | 'asset' | 'credit' | 'deposit'
 
 export interface CardOption {
   label: string
@@ -143,6 +143,12 @@ export interface PlayerState {
   lastFeeLap?: number
   /** Poin gengsi terkumpul (30 Des 2026): bertambah tiap gajian sesuai paket hidup. */
   prestige?: number
+  /** Sisa gajian penalti turun paket (v3.9): −1 poin tiap gajian selama 3 gajian. */
+  prestigeDownLaps?: number
+  /** Id kartu risiko profesi terakhir (v3.9): cooldown, tidak muncul dua kali berturut-turut. */
+  lastProfCard?: string
+  /** Tabungan di bank (v3.9): dicairkan + bunga 10% di gajian berikutnya. */
+  deposit?: number
 }
 
 export interface LogEntry {

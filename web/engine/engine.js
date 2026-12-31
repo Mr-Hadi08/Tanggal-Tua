@@ -7,7 +7,7 @@
 // pinjol — ditambah biaya hidup tetap dan kartu tagihan di papan.
 
 import { makeRng, nextInt, shuffle } from './rng.js'
-import { PINJOL_RATES, deck, STARTUP_CHOICES, LIVING_BASE } from './cards.js'
+import { PINJOL_RATES, deck, STARTUP_CHOICES, LIVING_BASE, BANK_TABUNGAN } from './cards.js'
 import { JOBS, jobById, GAJI_STANDAR } from './jobs.js'
 import { BOARD_SIZE, tileAt, tileDate } from './board.js'
 import { ASSET_BY_ID, ASSET_PRICES, ASSETS, assetName, creditPlan } from './assets.js'
@@ -22,9 +22,9 @@ export const ARISAN_SETOR = 300_000
 export const ARISAN_TARGET = 900_000
 /** Denda sekali gagal menutup cicilan, ditagih di gajian berikutnya.
  * 30 Des 2026: naik 150rb → 300rb (dulu hampir tidak pernah jalan). */
-export const LATE_FEE = 300_000
-/** Denda telat paling sering sekali tiap 3 gajian (30 Des 2026). */
-export const LATE_FEE_EVERY = 3
+export const LATE_FEE = 500_000
+/** Denda telat paling sering sekali tiap 2 gajian (v3.9: dari 3 gajian, Rp500rb). */
+export const LATE_FEE_EVERY = 2
 export const HEART_MAX = 10
 export const MAX_LOANS = 2
 export const BRUTAL_STEP = 200_000
@@ -55,9 +55,9 @@ export const RESTRUCTURE_COOLDOWN = 3
 export const NUMPANG_HEART_EVERY = 0
 /** Denda gagal bayar berjenjang (30 Des 2026): ke-1 Rp300rb, ke-2 Rp500rb,
  * ke-3 dst Rp700rb; total denda selama permainan dibatasi Rp5 jt. */
-export const FAIL_PENALTY = 300_000
-export const FAIL_PENALTY_STEPS = [300_000, 500_000, 700_000]
-export const FAIL_PENALTY_CAP = 5_000_000
+export const FAIL_PENALTY = 500_000
+export const FAIL_PENALTY_STEPS = [500_000, 800_000, 1_200_000]
+export const FAIL_PENALTY_CAP = 8_000_000
 /** Total denda skor untuk n kali gagal bayar (kumulatif, berjenjang, dibatasi). */
 export function failPenalty(fails        )         {
   let total = 0
@@ -271,7 +271,15 @@ export function netWorth(p             )         {
 // bekas 1 · motor baru 2; masak 0 · warteg 1 · kafe 2). 200 seed × 6 kursi × 12
 // bulan: tanpa gengsi 0 dari 925 pemain naik paket; gengsi 500rb + bot bantalan
 // Rp1,5 jt → 214 naik, gagal bayar 4.506 (v2.3 4.634), skor negatif 165 (dari 310).
-export const PRESTIGE_VALUE = 500_000
+export const PRESTIGE_VALUE = 250_000
+/** Plafon gengsi (v3.9, keputusan pemilik 31 Des 2026): poin berhenti bertambah
+ *  setelah 20 — supaya gengsi tidak lagi mengalahkan kekayaan bersih. */
+export const PRESTIGE_CAP = 20
+/** Gengsi minimum tiap gajian: paket termurah tetap dapat 1 poin, bukan 0. */
+export const PRESTIGE_MIN_PER_PAYDAY = 1
+/** Penalti turun paket berulang: −1 poin tiap gajian selama 3 gajian. */
+export const PRESTIGE_DOWN_MONTHS = 3
+export const PRESTIGE_DOWN_PER_PAYDAY = 1
 export const PRESTIGE_OF                         = {
   st_numpang: 0, st_kost: 1, st_kontrakan: 2, st_rumah_kpr: 4,
   tr_sepeda: 0, tr_ojol: 0, tr_motor_bekas: 1, tr_motor_baru: 2,
@@ -469,6 +477,7 @@ function effectSummary(effects           = [])         {
     else if (e.kind === 'debt') bits.push(`utang Rp${e.value.toLocaleString('id-ID')}`)
     else if (e.kind === 'asset' && e.asset) bits.push(`dapat ${assetName(e.asset)}`)
     else if (e.kind === 'credit' && e.asset) bits.push(`${assetName(e.asset)} kredit`)
+    else if (e.kind === 'deposit') bits.push(`tabungan Rp${e.value.toLocaleString('id-ID')} (+10% di gajian berikutnya)`)
   }
   return bits.join(', ')
 }
@@ -483,6 +492,15 @@ function applyEffect(s           , p             , e        ) {
     log(s, p.id, `${p.name} dapat ${assetName(e.asset)}.`)
   } else if (e.kind === 'credit' && e.asset) {
     takeCredit(s, p, e.asset)
+  } else if (e.kind === 'deposit' && e.value > 0) {
+    // Tabungan bank (v3.9): uang pindah dari kas ke tabungan, cair di gajian berikutnya.
+    if (p.money >= e.value) {
+      p.money -= e.value
+      p.deposit = (p.deposit ?? 0) + e.value
+      log(s, p.id, `${p.name} menabung Rp${e.value.toLocaleString('id-ID')} di bank — cair +10% di gajian berikutnya.`)
+    } else {
+      log(s, p.id, `${p.name} tidak bisa menabung: kas kurang dari Rp${e.value.toLocaleString('id-ID')}.`)
+    }
   }
 }
 
@@ -584,9 +602,28 @@ function payday(s           )          {
   payMoney(s, p, -bill.total)
   log(s, p.id, `Biaya hidup Rp${bill.total.toLocaleString('id-ID')} dibayar${bill.inflation ? ` (termasuk inflasi Rp${bill.inflation.toLocaleString('id-ID')})` : ''}.`)
 
-  // Gengsi (30 Des 2026): tiap gajian poin gengsi dari paket hidup bertambah.
-  p.prestige = (p.prestige ?? 0) + prestigeOf(p.startupChoices)
-  log(s, p.id, `Gengsi +${prestigeOf(p.startupChoices)} poin (total ${p.prestige}).`)
+  // Tabungan bank cair di gajian berikutnya (v3.9): +10% dari yang ditabung.
+  if ((p.deposit ?? 0) > 0) {
+    const tab = p.deposit ?? 0
+    const cair = Math.round((tab * 1.1) / 1000) * 1000
+    p.money += cair
+    p.deposit = 0
+    log(s, p.id, `Tabungan bank cair: Rp${tab.toLocaleString('id-ID')} + bunga 10% = Rp${cair.toLocaleString('id-ID')}.`)
+  }
+
+  // Gengsi (30 Des 2026, diperketat v3.9): tiap gajian poin dari paket hidup
+  // bertambah — minimal 1 poin (paket termurah tidak lagi 0), dibatasi plafon
+  // 20 poin, dan penalti turun paket berlaku BERULANG (−1 tiap gajian selama
+  // 3 gajian), bukan sekali potong.
+  const downActive = (p.prestigeDownLaps ?? 0) > 0
+  if (downActive) p.prestigeDownLaps = (p.prestigeDownLaps ?? 0) - 1
+  const rawPrestige = Math.max(PRESTIGE_MIN_PER_PAYDAY, prestigeOf(p.startupChoices))
+  const downPenalty = downActive ? PRESTIGE_DOWN_PER_PAYDAY : 0
+  const gain = Math.max(0, rawPrestige - downPenalty)
+  const beforePrestige = p.prestige ?? 0
+  p.prestige = Math.min(PRESTIGE_CAP, beforePrestige + gain)
+  const added = p.prestige - beforePrestige
+  log(s, p.id, `Gengsi +${added} poin (total ${p.prestige}${p.prestige >= PRESTIGE_CAP ? ', plafon' : ''})${downPenalty ? ` — penalti turun paket −${downPenalty}` : ''}.`)
 
   // Numpang saudara: penalti hati berkala DIHAPUS 30 Des 2026 (lihat
   // NUMPANG_HEART_EVERY). Dulu hati −1 tiap 2 gajian; ablation menunjukkan
@@ -601,15 +638,29 @@ function payday(s           )          {
   if (pol) applyPolicy(s, p, pol)
 
   // Kartu risiko profesi: mulai gajian ke-2, lalu tiap 3 gajian (2, 5, 8, …).
+  // v3.9: kartu yang sama tidak keluar dua kali berturut-turut (cooldown 1 putaran),
+  // dan nominal rupiahnya diskalakan ke gaji (profesi bergaji kecil tidak dihukum
+  // 2× lebih berat daripada ASN).
   if (p.laps >= 2 && (p.laps - 2) % PROFESSION_RISK_EVERY === 0) {
     const base = baseJobId(p.jobId)
-    const own = deck('musibah').filter((c) => c.onlyJobs && (c.onlyJobs.includes(base) || c.onlyJobs.includes(p.jobId)))
+    let own = deck('musibah').filter((c) => c.onlyJobs && (c.onlyJobs.includes(base) || c.onlyJobs.includes(p.jobId)))
+    if (own.length > 1 && p.lastProfCard) {
+      const fresh = own.filter((c) => c.id !== p.lastProfCard)
+      if (fresh.length > 0) own = fresh
+    }
     if (own.length > 0) {
       const r = rngOf(s)
       const card = own[nextInt(r, own.length)]
       s.rng = r.s
-      applyEffects(s, p, card.effects)
-      log(s, p.id, `Risiko profesi: ${card.title} — ${effectSummary(card.effects)}.`)
+      p.lastProfCard = card.id
+      const gaji = jobById(p.jobId).gaji
+      const scaled = (card.effects ?? []).map((e) =>
+        e.kind === 'money'
+          ? { ...e, value: Math.round((e.value * gaji) / 6_500_000 / 50_000) * 50_000 }
+          : e
+      )
+      applyEffects(s, p, scaled)
+      log(s, p.id, `Risiko profesi: ${card.title} — ${effectSummary(scaled)}.`)
     }
   }
 
@@ -801,8 +852,10 @@ function resolveTile(s           ) {
       return
     }
     case 'bank': {
-      log(s, p.id, `${p.name} di bank — bisa ambil pinjol, lunasi, atau beli aset.`)
-      s.phase = 'AWAIT_ACTION'
+      // v3.9: kotak bank tidak lagi mati — pemain memutuskan menabung atau lewat.
+      s.pendingCard = { cardId: 'bank_tabungan', drawn: BANK_TABUNGAN }
+      s.phase = 'AWAIT_CARD'
+      log(s, p.id, `${p.name} di bank — bisa menabung atau lewat.`)
       return
     }
     case 'gajian':
@@ -1021,17 +1074,18 @@ export function applyIntent(state           , playerId        , intent        ) 
         p.heart = Math.min(HEART_MAX, p.heart + delta)
       }
       p.startupChangedLap = p.laps
-      // Penalti gengsi (30 Des 2026): turun paket memotong poin gengsi sebesar
-      // selisihnya, supaya gengsi paket mahal tidak bisa dipanen lalu dibuang di
-      // giliran yang sama. Naik paket tidak dapat bonus di sini — poinnya baru
-      // masuk saat gajian berikutnya.
+      // Penalti gengsi (30 Des 2026, diubah v3.9): turun paket memotong poin
+      // sebesar selisihnya SEKALI (tak bisa panen), lalu ditambah penalti
+      // BERULANG −1 poin tiap gajian selama 3 gajian. Naik paket tidak dapat
+      // bonus di sini — poinnya baru masuk saat gajian berikutnya.
       const oldPrestige = prestigeOf(cur)
       const newPrestige = prestigeOf(next)
       let prestigeNote = ''
       if (newPrestige < oldPrestige) {
         const cut = Math.min(p.prestige ?? 0, oldPrestige - newPrestige)
         p.prestige = (p.prestige ?? 0) - cut
-        prestigeNote = ` Gengsi −${cut} poin (turun paket).`
+        p.prestigeDownLaps = PRESTIGE_DOWN_MONTHS
+        prestigeNote = ` Gengsi −${cut} poin (turun paket), penalti berulang −${PRESTIGE_DOWN_PER_PAYDAY} poin tiap gajian selama ${PRESTIGE_DOWN_MONTHS} gajian.`
       }
       log(s, p.id, `${p.name} mengganti pilihan hidup: ${next.map((id) => startupOption(id)?.label ?? id).join(', ')} (biaya pindah Rp${biayaPindah.toLocaleString('id-ID')}).${prestigeNote}`)
       return { ok: true, state: s }
