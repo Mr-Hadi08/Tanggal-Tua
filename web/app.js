@@ -249,7 +249,7 @@ function renderGame() {
     ).join('')
     const [row, col] = RING[i]
     const corner = CORNERS.has(i)
-    return `<div class="tile t-${kind} ${here.length ? 'is-here' : ''} ${corner ? 'corner' : ''}" style="grid-row:${row};grid-column:${col}" title="${esc(TILE_LABELS[kind])} — tanggal ${tileDate(i)}">
+    return `<div class="tile t-${kind} ${here.length ? 'is-here' : ''} ${corner ? 'corner' : ''}" style="grid-row:${row};grid-column:${col}" role="listitem" tabindex="0" aria-label="${esc(TILE_LABELS[kind])} — tanggal ${tileDate(i)}" title="${esc(TILE_LABELS[kind])} — tanggal ${tileDate(i)}">
         <div class="d">${tileDate(i)}</div>
         <div class="k">${tileLabelHTML(kind)}</div>
         <span class="ic">${TILE_ICONS[kind]}</span>
@@ -315,7 +315,7 @@ function renderGame() {
     <div class="stack-lg">
       ${ecoStrip(g, p)}
       <div class="board-wrap">
-        <div class="board">${tiles}
+        <div class="board" role="list" aria-label="Papan Tanggal Tua — 28 petak tanggal">${tiles}
           <div class="board-center">
             <div class="bc-title">Tanggal Tua</div>
             <div class="bc-month">${esc(monthLabelOf(g, p))}</div>
@@ -442,8 +442,8 @@ function renderStartup() {
     const opts = optsOf(cat).map((o) => {
       const on = picks[cat] === o.id
       const bits = []
-      if (o.money) bits.push('DP ' + rpShort(o.money))
-      if (o.monthly) bits.push((o.monthly > 0 ? '+' : '−') + rpShort(Math.abs(o.monthly)) + '/bln')
+      if (o.money) bits.push('DP ' + rp(o.money))
+      if (o.monthly) bits.push((o.monthly > 0 ? '+' : '−') + rp(Math.abs(o.monthly)) + '/bln')
       if (o.heart) bits.push('hati ' + (o.heart > 0 ? '+' : '−') + Math.abs(o.heart))
       return `<button class="card row spread" data-startup="${cat}|${o.id}" style="text-align:left;width:100%;gap:8px;${on ? 'border:2px solid var(--biru);background:var(--paper)' : ''}">
         <span><b>${esc(o.label)}</b><br><small>${esc(o.text || '')}</small></span>
@@ -463,6 +463,7 @@ function renderStartup() {
       <small>${job.risiko ? '<b>Risiko profesi:</b> ' + esc(job.risiko) + '<br>' : ''}Tentukan tempat tinggal, transportasi, dan makan. Tiap pilihan memotong uang awal, menambah biaya hidup tiap gajian, dan sebagian mengubah hati.${job.id === 'ojol' ? ' Ojol wajib pakai motor — tidak bisa sepeda.' : ''}</small></div>
       ${summary}
       ${blocks}
+      ${chosen.length === STARTUP_CATS.length ? summary.replace('Kalau pilih ini:', 'Pilihanmu:') : ''}
       <button class="btn btn-primary btn-block" data-act="startup-next" ${done ? '' : 'disabled'}>${d.index + 1 < d.queue.length ? 'Lanjut — pemain berikutnya' : 'Mulai permainan'}</button>
     </div>`
 }
