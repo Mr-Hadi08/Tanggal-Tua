@@ -45,9 +45,11 @@ function firstPayday(policy: string | null, assets: AssetId[] = []) {
   return { np, state: r.state, before: { money: 2_000_000, heart: cur.heartGiven ?? 5, laps: 0 } }
 }
 
-test('set kebijakan: 7 kartu, id unik, tipe kebijakan, efek uang/hati berupa angka', () => {
-  assert.equal(DECKS.kebijakan.length, 7)
-  assert.equal(new Set(KEBIJAKAN_IDS).size, 7)
+test('set kebijakan: 12 kartu, id unik, tipe kebijakan, efek uang/hati berupa angka', () => {
+  // 30 Des 2026: deck diperpanjang 7 → 12 kartu supaya bulan 8–12 tetap kena
+  // kebijakan (dulu habis di gajian ke-7 — review 5 bot v3.2).
+  assert.equal(DECKS.kebijakan.length, 12)
+  assert.equal(new Set(KEBIJAKAN_IDS).size, 12)
   const titles = new Set<string>()
   for (const c of DECKS.kebijakan) {
     assert.equal(c.type, 'kebijakan', c.id + ' harus bertipe kebijakan')
@@ -84,7 +86,9 @@ test('setup: satu kebijakan diundi per gajian, unik tiap bulan', () => {
   }
   // lebih banyak bulan daripada kartu → tidak menduplikasi
   const s = newGame(5, 2, 10)
-  assert.equal(s.policies.length, KEBIJAKAN_IDS.length)
+  assert.equal(s.policies.length, Math.min(10, KEBIJAKAN_IDS.length))
+  const s12 = newGame(5, 2, 20)
+  assert.equal(s12.policies.length, KEBIJAKAN_IDS.length)
 })
 
 test('policyForLap & nextPolicy: bulan ke-1..maxMonths, null setelah selesai', () => {
@@ -131,10 +135,12 @@ test('applicableEffects membuang efek bersyarat yang asetnya tidak dimiliki', ()
   const bbm = policyById('keb_bbm_naik') as Card
   assert.equal(applicableEffects(fakePlayer(), bbm.effects).length, 1)
   assert.equal(applicableEffects(fakePlayer({ assets: ['motor'] }), bbm.effects).length, 2)
-  // setiap kebijakan punya efek umum, kecuali pajak kendaraan yang memang hanya untuk pemilik kendaraan
+  // setiap kebijakan punya efek umum, kecuali dua yang memang hanya untuk pemilik kendaraan
+  // (pajak kendaraan dan harga suku cadang — keduanya bersyarat motor/motor anak).
+  const onlyVehicle = new Set(['keb_pajak_kendaraan', 'keb_suku_cadang_naik'])
   for (const c of DECKS.kebijakan) {
     const eff = applicableEffects(fakePlayer(), c.effects)
-    if (c.id === 'keb_pajak_kendaraan') assert.equal(eff.length, 0)
+    if (onlyVehicle.has(c.id)) assert.equal(eff.length, 0)
     else assert.ok(eff.length > 0, c.id + ' harus tetap punya efek untuk pemain tanpa aset')
   }
 })

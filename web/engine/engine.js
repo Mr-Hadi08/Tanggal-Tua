@@ -23,6 +23,8 @@ export const ARISAN_TARGET = 900_000
 /** Denda sekali gagal menutup cicilan, ditagih di gajian berikutnya.
  * 30 Des 2026: naik 150rb → 300rb (dulu hampir tidak pernah jalan). */
 export const LATE_FEE = 300_000
+/** Denda telat paling sering sekali tiap 3 gajian (30 Des 2026). */
+export const LATE_FEE_EVERY = 3
 export const HEART_MAX = 10
 export const MAX_LOANS = 2
 export const BRUTAL_STEP = 200_000
@@ -166,7 +168,11 @@ export function setup(opts              )            {
     }
     // Biaya hidup diskalakan dengan penghasilan: tabel dihitung untuk gaji Rp6,5 jt.
     living = scaleLiving(living, job.gaji)
-    const heartAfter = Math.max(1, Math.min(HEART_MAX, heart))
+    // Lantai hati 2 (30 Des 2026, review 5 bot v3.2): dulu guru swasta + paket
+    // termurah mulai dengan hati 1, lalu satu musibah −1 langsung memicu
+    // restrukturisasi sebelum gajian pertama (Rex). Paket termurah tetap berat,
+    // tapi pemain tidak lagi kalah sebelum lempar dadu.
+    const heartAfter = Math.max(2, Math.min(HEART_MAX, heart))
     return {
       id: p.id,
       name: p.name,
@@ -274,6 +280,12 @@ export const PRESTIGE_OF                         = {
 export function prestigeOf(ids          )         {
   return (ids ?? []).reduce((a, id) => a + (PRESTIGE_OF[id] ?? 0), 0)
 }
+/** Penalti gengsi saat TURUN paket (30 Des 2026, keputusan pemilik): poin yang
+ *  sudah dikumpulkan dari paket lama dipotong sebesar selisihnya tiap pindah.
+ *  Tanpa ini pemain bisa memanen gengsi paket mahal di gajian lalu pindah ke
+ *  paket murah di giliran yang sama (Roro: +8 poin, lalu turun ke 3 — 5 poin
+ *  gratis). Dengan aturan ini panen itu netral: naik 8, turun potong 5. */
+export const PRESTIGE_DOWN_PENALTY = 1
 export function score(p             )         {
   return netWorth(p) + p.heart * HEART_VALUE + (p.prestige ?? 0) * PRESTIGE_VALUE - failPenalty(p.fails) - (p.restructures ?? 0) * RESTRUCTURE_PENALTY
 }
@@ -370,7 +382,17 @@ export function payMoney(s           , p             , amount        )         {
     p.lastFailTurn = s.turn
     p.fails += 1
     p.heart = Math.max(0, p.heart - 2)
-    log(s, p.id, `${p.name} gagal bayar Rp${short.toLocaleString('id-ID')} (ke-${p.fails}). Hati -2.`)
+    // Denda telat (30 Des 2026, keputusan pemilik: di dunia nyata ada). Nyata —
+    // memotong kas di gajian berikutnya — tapi TIDAK menumpuk: paling sering
+    // sekali tiap 3 gajian. Ablation 200 seed × 6 kursi: denda tiap gagal bayar
+    // membuat spiral gagal bayar 4.334 → 5.588 (pemain sampai 30×); dengan rem
+    // ini 4.262, di bawah v3.2.
+    const feeDue = (p.lateFees ?? 0) <= 0 && p.laps - (p.lastFeeLap ?? -99) >= LATE_FEE_EVERY
+    if (feeDue) {
+      p.lateFees = LATE_FEE
+      p.lastFeeLap = p.laps
+    }
+    log(s, p.id, `${p.name} gagal bayar Rp${short.toLocaleString('id-ID')} (ke-${p.fails}). Hati -2.${feeDue ? ` Denda telat Rp${LATE_FEE.toLocaleString('id-ID')} masuk gajian berikutnya.` : ''}`)
     if (p.heart <= 0) heartZero(s, p)
   }
   return short
@@ -425,7 +447,13 @@ function takeCredit(s           , p             , assetId         )          {
     return false
   }
   const plan = creditPlan(def)
-  if (p.money < plan.dp) return false
+  if (p.money < plan.dp) {
+    // 30 Des 2026 (review 5 bot v3.2): dulu gagal DIAM-DIAM — Roro memilih
+    // "Kreditkan motor bekas", tak ada baris log, tak ada barang, tapi hati +1
+    // tetap diberikan. Sekarang alasannya dicatat.
+    log(s, p.id, `${p.name} tidak bisa ambil ${def.name} kredit: DP Rp${plan.dp.toLocaleString('id-ID')} kurang (kas Rp${p.money.toLocaleString('id-ID')}).`)
+    return false
+  }
   p.money -= plan.dp
   p.assets.push(assetId)
   p.installments.push({ asset: assetId, monthly: plan.monthly, monthsLeft: plan.tenor, remaining: plan.total })
@@ -612,12 +640,16 @@ function payday(s           )          {
     p.loans = p.loans.filter((l) => l.principal > 0)
   }
 
-  // Denda telat dari gajian sebelumnya ditagih lebih dulu.
+  // Denda telat dari gajian sebelumnya ditagih lebih dulu — NYATA (memotong kas),
+  // tapi tidak boleh memicu gagal bayar baru (30 Des 2026, ablation: denda yang
+  // lewat payMoney melipatgandakan gagal bayar 4.106 → 5.588, pemain sampai 30×).
+  // Kalau kas tidak cukup, yang terbayar sebagian dan sisanya menunggu gajian berikut.
   if ((p.lateFees ?? 0) > 0) {
     const fee = p.lateFees ?? 0
-    p.lateFees = 0
-    payMoney(s, p, -fee)
-    log(s, p.id, `Denda telat cicilan Rp${fee.toLocaleString('id-ID')} dibayar.`)
+    const paid = Math.min(fee, Math.max(0, p.money))
+    p.money -= paid
+    p.lateFees = fee - paid
+    log(s, p.id, `Denda telat Rp${fee.toLocaleString('id-ID')} ditagih: Rp${paid.toLocaleString('id-ID')} dibayar${p.lateFees > 0 ? `, sisa Rp${p.lateFees.toLocaleString('id-ID')} menunggu gajian berikut` : ''}.`)
   }
 
   // Restrukturisasi menunda cicilan barang satu gajian (gracePaydays).
@@ -631,12 +663,11 @@ function payday(s           )          {
       continue
     }
     const due = Math.min(inst.monthly, inst.remaining)
-    // Denda telat dihitung SETELAH aset dijual paksa: kalau hasil jual menutup
-    // cicilannya, tidak ada denda. Denda hanya untuk kekurangan yang nyata.
+    // Denda telat sudah ditagih di payMoney() saat gagal bayar (30 Des 2026) —
+    // jangan ditambah lagi di sini, dulu dobel Rp600rb (tes skor/v20 menangkapnya).
     const short = payMoney(s, p, -due)
     if (short > 0) {
-      p.lateFees = (p.lateFees ?? 0) + LATE_FEE
-      log(s, p.id, `Cicilan ${assetName(inst.asset)} belum tertutup — denda telat Rp${LATE_FEE.toLocaleString('id-ID')} masuk gajian berikutnya.`)
+      log(s, p.id, `Cicilan ${assetName(inst.asset)} belum tertutup — denda telat sudah masuk gajian berikutnya.`)
     }
     if (!p.assets.includes(inst.asset)) continue
     inst.remaining -= due
@@ -670,6 +701,12 @@ export function cardPool(kind        , p             )         {
   const fit = all.filter((c) => {
     if (c.requires && !p.assets.includes(c.requires)) return false
     if (c.onlyJobs && !c.onlyJobs.includes(base) && !c.onlyJobs.includes(p.jobId)) return false
+    // 30 Des 2026 (review 5 bot v3.2): kartu risiko profesi TIDAK boleh ikut
+    // undian musibah acak. Dulu "Dana kegiatan dititipkan ke guru" muncul sebagai
+    // risiko profesi untuk Rex dan sebagai musibah acak untuk Roro — 11 dari 25
+    // kartu pool guru PNS adalah kartu profesi. Kartu profesi hanya diundi di
+    // payday (blok "Risiko profesi"), tidak lewat petak kejadian.
+    if (c.onlyJobs) return false
     // Kartu yang isinya soal gaya hidup tertentu ("Iuran sampah kos", "Ban bocor
     // di jalan tol") tidak ikut diundi untuk pemain yang tidak memakai pilihan itu.
     if (c.needsStartup && !c.needsStartup.some((id) => (p.startupChoices ?? []).includes(id))) return false
@@ -678,7 +715,7 @@ export function cardPool(kind        , p             )         {
   // Batas aman: kalau saringan gaya hidup mengosongkan pool, pakai pool biasa.
   return fit.length > 0 ? fit : all.filter((c) => {
     if (c.requires && !p.assets.includes(c.requires)) return false
-    if (c.onlyJobs && !c.onlyJobs.includes(base) && !c.onlyJobs.includes(p.jobId)) return false
+    if (c.onlyJobs) return false
     return true
   })
 }
@@ -984,7 +1021,19 @@ export function applyIntent(state           , playerId        , intent        ) 
         p.heart = Math.min(HEART_MAX, p.heart + delta)
       }
       p.startupChangedLap = p.laps
-      log(s, p.id, `${p.name} mengganti pilihan hidup: ${next.map((id) => startupOption(id)?.label ?? id).join(', ')} (biaya pindah Rp${biayaPindah.toLocaleString('id-ID')}).`)
+      // Penalti gengsi (30 Des 2026): turun paket memotong poin gengsi sebesar
+      // selisihnya, supaya gengsi paket mahal tidak bisa dipanen lalu dibuang di
+      // giliran yang sama. Naik paket tidak dapat bonus di sini — poinnya baru
+      // masuk saat gajian berikutnya.
+      const oldPrestige = prestigeOf(cur)
+      const newPrestige = prestigeOf(next)
+      let prestigeNote = ''
+      if (newPrestige < oldPrestige) {
+        const cut = Math.min(p.prestige ?? 0, oldPrestige - newPrestige)
+        p.prestige = (p.prestige ?? 0) - cut
+        prestigeNote = ` Gengsi −${cut} poin (turun paket).`
+      }
+      log(s, p.id, `${p.name} mengganti pilihan hidup: ${next.map((id) => startupOption(id)?.label ?? id).join(', ')} (biaya pindah Rp${biayaPindah.toLocaleString('id-ID')}).${prestigeNote}`)
       return { ok: true, state: s }
     }
     case 'end_turn': {

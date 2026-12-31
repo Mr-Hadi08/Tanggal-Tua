@@ -300,7 +300,24 @@ const kebijakan         = [
     [m(300_000), h(1)]),
   naik('keb_bbm_turun', 'BBM turun Rp1.000 per liter',
     'Harga turun setelah rapat semalam. Semua ikut senang.',
-    [m(150_000), h(1)])
+    [m(150_000), h(1)]),
+  // 30 Des 2026: deck kebijakan diperpanjang 7 → 12 kartu. Dulu habis di gajian
+  // ke-7 sehingga bulan 8–12 tanpa kebijakan sama sekali (review 5 bot v3.2).
+  naik('keb_sembako_naik', 'Harga sembako naik',
+    'Beras, minyak, dan telur ikut naik. Dapur semua pemain kena.',
+    [m(-250_000)]),
+  naik('keb_thr_cair', 'THR cair',
+    'Tunjangan hari raya masuk rekening. Semua pemain ikut dapat.',
+    [m(500_000), h(1)]),
+  naik('keb_pdam_naik', 'Tarif air PAM naik',
+    'Tagihan air bulan ini lebih besar dari biasanya.',
+    [m(-120_000)]),
+  naik('keb_suku_cadang_naik', 'Harga suku cadang kendaraan naik',
+    'Oli, ban, dan kampas rem ikut naik. Yang punya kendaraan kena.',
+    [{ kind: 'money', value: -250_000, needsAsset: ['motor', 'motor_anak'] }]),
+  naik('keb_gaji_naik', 'Kenaikan gaji tahunan',
+    'Pemerintah menyesuaikan gaji pokok. Semua pemain ikut dapat.',
+    [m(300_000), h(1)])
 ]
 
 // ---------- pilihan awal perantau ----------

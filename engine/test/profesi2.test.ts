@@ -50,27 +50,30 @@ test('setup memakai hati awal profesi, bukan 5 untuk semua', () => {
   assert.equal(h.heart, 3)
 })
 
-test('kartu risiko profesi: hanya muncul untuk pekerjaan itu', () => {
+test('kartu risiko profesi: hanya muncul di dek profesi (bukan musibah acak)', () => {
   const byJob = (id: string) => {
     const s = setup({ seed: 5, maxMonths: 1, players: [{ id: 'p', name: 'P', jobId: id }] })
     return cardPool('musibah', s.players[0]).map((c) => c.id)
   }
-  const ojol = byJob('ojol')
-  assert.ok(ojol.includes('mus_ojol_mogok_jam') && ojol.includes('mus_ojol_suspend'))
-  assert.ok(!ojol.includes('mus_pedagang_sepi'), 'kartu pedagang tidak boleh muncul untuk ojol')
-  assert.ok(!ojol.includes('mus_asn_dinas'))
-  const pedagang = byJob('pedagang')
-  assert.ok(pedagang.includes('mus_pedagang_sepi'))
-  assert.ok(!pedagang.includes('mus_ojol_mogok_jam'))
-  const asn = byJob('asn')
-  assert.ok(asn.includes('mus_asn_dinas') && asn.includes('mus_asn_tukin'))
-  const guru = byJob('guru_pns')
-  assert.ok(guru.includes('mus_guru_revisi'), 'semua status guru kena kartu guru')
-  assert.ok(!guru.includes('mus_honorer_telat'), 'kartu honorer hanya untuk honorer')
-  const hon = byJob('guru_honorer')
-  assert.ok(hon.includes('mus_honorer_telat') && hon.includes('mus_guru_revisi'))
-  const karyawan = byJob('karyawan')
-  assert.ok(karyawan.includes('mus_karyawan_lembur') && karyawan.includes('mus_karyawan_potong'))
+  // Sejak 30 Des 2026 (review 5 bot v3.2) kartu risiko profesi TIDAK lagi ikut
+  // undian musibah acak — ia hanya diundi di blok "Risiko profesi" saat gajian.
+  // Dulu 11 dari 25 kartu pool guru PNS adalah kartu profesi (kebocoran).
+  for (const id of ALL_JOB_IDS) {
+    const pool = byJob(id)
+    assert.ok(!pool.some((cid) => cid.startsWith('mus_ojol_') || cid.startsWith('mus_pedagang_') || cid.startsWith('mus_asn_') || cid.startsWith('mus_guru_') || cid.startsWith('mus_pns_') || cid.startsWith('mus_pppk_') || cid.startsWith('mus_honorer_') || cid.startsWith('mus_swasta_')), id + ' masih dapat kartu profesi di musibah acak')
+    assert.ok(pool.length > 0, 'pool musibah acak kosong untuk ' + id)
+  }
+  // Kartu profesi tetap ada di dek untuk blok risiko profesi.
+  const own = (id: string) => DECKS.musibah.filter((c) => c.onlyJobs && (c.onlyJobs.includes(id) || c.onlyJobs.includes(baseJobId(id)))).map((c) => c.id)
+  assert.ok(own('ojol').includes('mus_ojol_mogok_jam') && own('ojol').includes('mus_ojol_suspend'))
+  assert.ok(!own('ojol').includes('mus_pedagang_sepi'), 'kartu pedagang tidak boleh untuk ojol')
+  assert.ok(own('pedagang').includes('mus_pedagang_sepi'))
+  assert.ok(!own('pedagang').includes('mus_ojol_mogok_jam'))
+  assert.ok(own('asn').includes('mus_asn_dinas') && own('asn').includes('mus_asn_tukin'))
+  assert.ok(own('guru_pns').includes('mus_guru_revisi'), 'semua status guru kena kartu guru')
+  assert.ok(!own('guru_pns').includes('mus_honorer_telat'), 'kartu honorer hanya untuk honorer')
+  assert.ok(own('guru_honorer').includes('mus_honorer_telat') && own('guru_honorer').includes('mus_guru_revisi'))
+  assert.ok(own('karyawan').includes('mus_karyawan_lembur') && own('karyawan').includes('mus_karyawan_potong'))
 })
 
 test('setiap profesi punya minimal satu kartu risiko khusus; pool tetap tidak kosong', () => {

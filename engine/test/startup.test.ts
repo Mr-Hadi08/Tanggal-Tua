@@ -34,13 +34,15 @@ test('default pilihan awal = kost + ojol + warteg → biaya hidup diskalakan dar
   }
 })
 
-test('pilihan hemat: numpang + sepeda + masak → biaya hidup turun, hati jatuh ke 1', () => {
+test('pilihan hemat: numpang + sepeda + masak → biaya hidup turun, hati jatuh ke lantai 2', () => {
   const s = newGame({ tempat_tinggal: 'st_numpang', transportasi: 'tr_sepeda', makan: 'mk_masak' })
   const p = s.players.find((x) => x.startupChoices.includes('st_numpang'))!
   assert.equal(p.livingCost, scaled(3_850_000))
   assert.equal(p.livingCost, 3_200_000)
   assert.equal(p.money, 2_000_000 - 150_000)
-  assert.equal(p.heart, 1) // karyawan 5, numpang -3, masak -2, sepeda +1
+  // karyawan 5, numpang -3, masak -2, sepeda +1 = 1 → lantai hati 2 (30 Des 2026,
+  // review 5 bot: guru swasta mulai hati 1 lalu satu musibah langsung restrukturisasi).
+  assert.equal(p.heart, 2)
 })
 
 test('pilihan mahal: KPR + motor baru + kafe → modal tipis, hati naik', () => {

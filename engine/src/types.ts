@@ -139,6 +139,8 @@ export interface PlayerState {
   creditBlockUntilLap?: number
   /** Lap terakhir hati naik dari warung (maks 1× per gajian). */
   warungHeartLap?: number
+  /** Lap terakhir denda telat dikenakan (30 Des 2026) — denda paling sering 1× per 3 gajian. */
+  lastFeeLap?: number
   /** Poin gengsi terkumpul (30 Des 2026): bertambah tiap gajian sesuai paket hidup. */
   prestige?: number
 }

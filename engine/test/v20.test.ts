@@ -43,7 +43,7 @@ test('hati habis → restrukturisasi: hati 2, pinjol digabung 5%/bln, cicilan di
   assert.equal(p.loans.length, 1)
   assert.equal(p.loans[0].principal, 800_000)
   assert.equal(p.loans[0].rate, RESTRUCTURE_RATE)
-  assert.equal(p.lateFees, 300_000, 'denda telat tetap ditagih gajian berikutnya (29 Des 2026)')
+  assert.equal(p.lateFees, 300_000, 'denda telat lama Rp300rb TIDAK dihapus restrukturisasi; denda baru tidak ditumpuk karena masih ada tunggakan (aturan 30 Des 2026)')
   assert.equal(p.gracePaydays, 1)
   assert.equal(p.restructures, 1)
   assert.ok(s.log.some((e) => e.text.includes('restrukturisasi')))
