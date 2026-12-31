@@ -61,7 +61,7 @@
 .eco .cell.plus { background: rgba(63, 155, 82, .12); }
 .eco .cell.plus b { color: #2c7a3c; }
 .eco .cell.minus { background: rgba(228, 87, 46, .12); }
-.eco .cell.minus b { color: var(--merah); }
+.eco .cell.minus b { color: #b3341a; }
 .eco .note { grid-column: 1 / -1; font-size: .68rem; color: var(--ink-soft); text-align: center; line-height: 1.35; }
 
 /* ---------- kartu: kepala + nominal besar ---------- */
@@ -201,8 +201,8 @@
 /* 2. Label petak papan: 6,4 px → terbaca, dan ikon tidak menimpa angka */
 .board .tile .k { font-size: .52rem; line-height: 1.1; }
 @media (max-width: 420px) {
-  .board .tile .k { font-size: .58rem; }
-  .board .tile.corner .k { font-size: .6rem; }
+  .board .tile .k { font-size: .62rem; }
+  .board .tile.corner .k { font-size: .64rem; }
   .board .tile .ic { font-size: .6rem; right: 2px; bottom: 5px; }
   .board .tile.corner .ic { font-size: .68rem; }
 }

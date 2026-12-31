@@ -435,7 +435,7 @@ function renderStartup() {
   const heartNow = Math.max(1, Math.min(10, heartBase + chosen.reduce((a, o) => a + o.heart, 0)))
   const sisaNow = job.gaji - livingNow
   const summary = chosen.length === 0 ? '' : '<div class="card" style="border-left:5px solid var(--biru)">' +
-    '<b>Kalau pilih ini:</b><br><small>Modal tersisa <b>' + rp(modalNow) + '</b> · biaya hidup <b>' + rp(livingNow) + '/bln</b> · gaji <b>' + rp(job.gaji) + '</b> · sisa per gajian <b style="' + (sisaNow < 0 ? 'color:var(--merah)' : '') + '">' + rp(sisaNow) + '</b> · hati <b>' + heartNow + '</b>' +
+    '<b>Kalau pilih ini:</b><br><small>Modal tersisa <b>' + rp(modalNow) + '</b> · biaya hidup <b>' + rp(livingNow) + '/bln</b> · gaji <b>' + rp(job.gaji) + '</b> · sisa per gajian <b style="' + (sisaNow < 0 ? 'color:#b3341a' : '') + '">' + rp(sisaNow) + '</b> · hati <b>' + heartNow + '</b>' +
     (job.variable ? ' · penghasilan tidak tetap (' + rpShort(job.variable.min) + '–' + rpShort(job.variable.max) + ')' : '') +
     (sisaNow < 0 ? '<br><b style="color:var(--merah)">Defisit — tiap gajian kamu nombok.</b>' : '') + '</small></div>'
   const blocks = STARTUP_CATS.map(([cat, label, icon]) => {
@@ -654,7 +654,7 @@ function showChangeStartup() {
     <span class="kind">Ganti pilihan hidup · 1× tiap bulan</span>
     <h2>Pilihan hidupmu masih cocok?</h2>
     <p><small>Biaya pindah Rp200.000. Pilih baru, atau tutup saja kalau mau tetap. Bisa ganti lagi bulan depan (sekali tiap bulan).</small></p>
-    <div class="card" style="border-left:5px solid var(--biru)"><small>Biaya hidup <b>${rp(livingNow)}/bln</b> · gaji <b>${rp(job.gaji)}</b> · sisa per gajian <b style="${sisaNow < 0 ? 'color:var(--merah)' : ''}">${rp(sisaNow)}</b></small></div>
+    <div class="card" style="border-left:5px solid var(--biru)"><small>Biaya hidup <b>${rp(livingNow)}/bln</b> · gaji <b>${rp(job.gaji)}</b> · sisa per gajian <b style="${sisaNow < 0 ? 'color:#b3341a' : ''}">${rp(sisaNow)}</b></small></div>
     ${blocks}
     <button class="btn btn-primary btn-block" data-act="chstart-save" style="margin-top:12px">Pindah sekarang (Rp200.000)</button>
     <button class="btn btn-ghost btn-block" data-act="chstart-cancel" style="margin-top:8px">Tetap seperti sekarang</button>

@@ -123,7 +123,7 @@ export function ecoStrip(g, p) {
         ${cicil ? ' · cicilan ' + rpShort(cicil) : ''}
         ${pol ? ' · kebijakan ' + (polMoney < 0 ? '−' + rpShort(-polMoney) : polMoney > 0 ? '+' + rpShort(polMoney) : 'tidak kena') : ''}
         ${job.variable ? ' · penghasilan tidak tetap (' + rpShort(job.variable.min) + '–' + rpShort(job.variable.max) + ')' : ''}
-        ${minus ? ' · <b style="color:var(--merah)">defisit: uang terkuras tiap gajian</b>' : ''}
+        ${minus ? ' · <b style="color:#b3341a">defisit: uang terkuras tiap gajian</b>' : ''}
       </div>
       ${pol ? `<div class="polnote"><b>🏛️ Kebijakan bulan ini</b> ${esc(pol.title)} · ${esc(policyText(pol, p))} <small>${(pol.effects || []).some((e) => e.needsAsset) ? '(hanya pemilik kendaraan)' : '(berlaku untuk semua pemain)'}</small></div>` : ''}
     </div>`
