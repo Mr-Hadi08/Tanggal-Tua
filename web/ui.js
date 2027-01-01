@@ -292,7 +292,7 @@ export function sfxFor(kind) {
 
 // ---------- kartu bagikan 9:16 ----------
 
-export function shareCanvas({ rows, chips, months, brutal, stats }) {
+export function shareCanvas({ rows, chips, months, brutal, stats, facts }) {
   const W = 1080
   const H = 1920
   const cv = document.createElement('canvas')
@@ -359,8 +359,15 @@ export function shareCanvas({ rows, chips, months, brutal, stats }) {
   const ranksTop = 700
   const ranksH = 34 + rows.slice(0, 5).length * rowH
   const gelarH = 34 + chips.length * 70
-  const used = ranksH + bandH + gelarH
-  const gap = Math.max(40, Math.min(190, Math.round((footTop - ranksTop - used) / 2)))
+  // Baris fakta (gajian vs biaya hidup) hanya kalau kartu masih longgar: ≤3 pemain.
+  // Untuk 4–5 pemain ruangnya sudah penuh, jadi dilewati daripada menumpuk.
+  const baseUsed = ranksH + bandH + gelarH
+  const roomBase = footTop - ranksTop - baseUsed
+  const factsRoom = facts && facts.length && rows.length <= 3 ? 34 + facts.length * 46 : 0
+  const showFacts = factsRoom > 0 && (roomBase - factsRoom) / 3 >= 40
+  const factsH = showFacts ? factsRoom : 0
+  const used = baseUsed + factsH
+  const gap = Math.max(40, Math.min(190, Math.round((footTop - ranksTop - used) / (showFacts ? 3 : 2))))
   let y = ranksTop
 
   x.fillStyle = '#5b6478'
@@ -404,6 +411,25 @@ export function shareCanvas({ rows, chips, months, brutal, stats }) {
       x.textAlign = 'left'
     })
     y += bandH - 12
+  }
+
+  // baris fakta: gajian vs biaya hidup — angka nyata dari engine, bukan hiasan
+  if (showFacts) {
+    y += gap
+    x.fillStyle = '#5b6478'
+    x.font = font(28, 800)
+    x.fillText('GAJIAN VS BIAYA HIDUP', pad, y)
+    facts.forEach((f) => {
+      y += 44
+      x.fillStyle = '#1f2430'
+      x.font = font(32, 700)
+      x.fillText(clip(x, `${f.name} — ${f.job}`, 430, font(32, 700)), pad, y - 8)
+      x.textAlign = 'right'
+      x.fillStyle = '#5b6478'
+      x.font = font(30, 600)
+      x.fillText(clip(x, `${f.gajiText} / ${f.livingText}`, W - pad * 2 - 450, font(30, 600)), W - pad, y - 8)
+      x.textAlign = 'left'
+    })
   }
 
   // gelar

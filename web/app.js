@@ -1025,10 +1025,24 @@ document.addEventListener('click', (e) => {
       { label: 'barang dimiliki', value: String(aset) },
       { label: 'hutang pinjol', value: debt ? rpShort(debt) : '—' }
     ]
+    // Baris fakta: gajian vs biaya hidup tiap pemain — angka dari engine, bukan karangan.
+    // Penghasilan tidak tetap (ojol, pedagang) ditulis sebagai rentang, bukan rata-rata:
+    // satu angka rata-rata akan menyesatkan. Ojol juga menanggung bensin & servis.
+    const facts = r.map((q) => {
+      const pl = g.players.find((z) => z.id === q.id)
+      const jb = jobById(q.job)
+      const gajiText = jb.variable
+        ? `${rpShort(jb.variable.min)}–${rpShort(jb.variable.max)}`
+        : rpShort(jb.gaji)
+      const livingText = pl
+        ? rpShort(pl.livingCost) + (jb.operasional ? ' + ' + rpShort(jb.operasional) : '')
+        : '—'
+      return { name: q.name, job: jb.name, gajiText, livingText }
+    })
     const textShare = 'Tanggal Tua — hasil ' + g.maxMonths + ' bulan:\n' +
       r.map((p, i) => `${i + 1}. ${p.name} (${jobById(p.job).name}) — ${rp(p.score)}`).join('\n') +
       '\nMain gratis di tanggal-tua.onrender.com'
-    const ok = shareCard({ rows: r, chips, months: g.maxMonths, brutal: g.brutal, stats, text: textShare })
+    const ok = shareCard({ rows: r, chips, months: g.maxMonths, brutal: g.brutal, stats, text: textShare, facts })
     if (!ok) toast('Browser ini tidak bisa membuat gambar.')
     else { sfx('win'); toast('Kartu hasil diunduh — gambar 9:16 siap dibagikan.') }
     return
