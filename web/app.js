@@ -25,7 +25,7 @@ import { creditPlan } from './engine/assets.js'
 import { JOBS, jobById } from './engine/jobs.js'
 import { deck } from './engine/cards.js'
 import { chooseAction } from './engine/bot.js'
-import { TILE_ICONS, tileLabelHTML, legendHTML, ecoStrip, cardHead, findCard, payEquation, onboardHTML, isOnboarded, markOnboarded, soundOn, toggleSound, sfx, shareCard } from './ui.js'
+import { TILE_ICONS, tileLabelHTML, legendHTML, ecoStrip, cardHead, findCard, payEquation, onboardHTML, isOnboarded, markOnboarded, soundOn, toggleSound, sfx, shareCard, canShareFiles } from './ui.js'
 
 const COLORS = ['#3d7dd8', '#e4572e', '#3f9b52', '#8a63d2', '#17a2a2']
 
@@ -113,9 +113,22 @@ function clearSave() {
 let toastTimer = null
 function toast(msg) {
   S.error = msg
-  render()
+  let el = document.getElementById('toast')
+  if (!el) {
+    el = document.createElement('div')
+    el.id = 'toast'
+    el.setAttribute('role', 'status')
+    el.setAttribute('aria-live', 'polite')
+    document.body.appendChild(el)
+  }
+  el.textContent = msg
+  el.classList.add('on')
   clearTimeout(toastTimer)
-  toastTimer = setTimeout(() => { S.error = ''; render() }, 3200)
+  toastTimer = setTimeout(() => {
+    el.classList.remove('on')
+    S.error = ''
+    if (S.screen === 'game') render()
+  }, 3200)
 }
 
 // ---------- modal ----------
@@ -401,7 +414,7 @@ function renderResult() {
               ? `<button class="btn btn-primary btn-block" data-act="again">Main lagi (room sama)</button>`
               : `<div class="card" style="text-align:center;font-weight:700">Menunggu host memulai lagi…</div>`)
           : `<button class="btn btn-primary btn-block" data-act="again">Main lagi (pemain sama)</button>`}
-        <button class="btn btn-block" data-act="share-img">Unduh kartu hasil (9:16)</button>
+        <button class="btn btn-block" data-act="share-img">${canShareFiles() ? 'Bagikan kartu hasil' : 'Unduh kartu hasil (9:16)'}</button>
         <button class="btn btn-block" data-act="share">Salin hasil</button>
         ${S.net
           ? `<button class="btn btn-ghost btn-block" data-act="leave-room">Keluar dari room</button>`

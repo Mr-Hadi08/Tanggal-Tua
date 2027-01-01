@@ -360,7 +360,7 @@ export function shareCanvas({ rows, chips, months, brutal, stats }) {
   const ranksH = 34 + rows.slice(0, 5).length * rowH
   const gelarH = 34 + chips.length * 70
   const used = ranksH + bandH + gelarH
-  const gap = Math.max(40, Math.min(150, Math.round((footTop - ranksTop - used) / 2)))
+  const gap = Math.max(40, Math.min(190, Math.round((footTop - ranksTop - used) / 2)))
   let y = ranksTop
 
   x.fillStyle = '#5b6478'
@@ -429,9 +429,10 @@ export function shareCanvas({ rows, chips, months, brutal, stats }) {
   x.fillStyle = '#5b6478'
   x.font = font(30, 500)
   x.fillText('Main gratis di browser, 2–5 pemain atau lawan bot.', pad, H - 100)
-  // alamat situs — tanpa ini kartu yang dibagikan tidak mendatangkan pemain
-  x.fillStyle = '#8a6a00'
-  x.font = font(34, 800)
+  // alamat situs — tanpa ini kartu yang dibagikan tidak mendatangkan pemain.
+  // #6b5200 di atas #fff8ec = 7,3:1 (dulu #8a6a00 cuma 4,8:1 dan turun ke 4,0 di area angka "25")
+  x.fillStyle = '#6b5200'
+  x.font = font(40, 800)
   x.fillText('tanggal-tua.onrender.com', pad, H - 52)
 
   return cv
@@ -456,12 +457,18 @@ export function shareCard(data) {
     setTimeout(() => URL.revokeObjectURL(url), 4000)
   }
   // HP: lembar bagikan (WhatsApp / IG / simpan ke Galeri), bukan unduh ke folder.
-  const canShare = typeof navigator !== 'undefined' && !!navigator.canShare && typeof navigator.share === 'function'
+  // Hanya di perangkat sentuh — Chrome desktop juga melaporkan canShare=true.
+  const mobile = (typeof navigator !== 'undefined')
+    && ((navigator.userAgentData && navigator.userAgentData.mobile) || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || ''))
+  const canShare = mobile && typeof navigator.canShare === 'function' && typeof navigator.share === 'function'
   const done = (blob) => {
     if (!blob) return false
     const file = toFile(blob)
     if (canShare && file && navigator.canShare({ files: [file] })) {
-      navigator.share({ files: [file], title: 'Tanggal Tua', text }).catch(() => { download(blob) })
+      navigator.share({ files: [file], title: 'Tanggal Tua', text }).catch((e) => {
+        if (e && e.name === 'AbortError') return   // pemain menekan Batal — jangan unduh
+        download(blob)
+      })
       return true
     }
     download(blob)
@@ -469,6 +476,13 @@ export function shareCard(data) {
   }
   if (cv.toBlob) cv.toBlob(done, 'image/png')
   return true
+}
+
+/** Apakah tombol hasil akan membuka lembar bagikan (HP) atau mengunduh berkas (desktop)? */
+export function canShareFiles() {
+  const mobile = (typeof navigator !== 'undefined')
+    && ((navigator.userAgentData && navigator.userAgentData.mobile) || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || ''))
+  return !!(mobile && typeof navigator.canShare === 'function' && typeof navigator.share === 'function')
 }
 
 function clip(ctx2, text, max, fontCss) {
