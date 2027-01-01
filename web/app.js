@@ -1012,7 +1012,10 @@ document.addEventListener('click', (e) => {
       { label: 'barang dimiliki', value: String(aset) },
       { label: 'hutang pinjol', value: debt ? rpShort(debt) : '—' }
     ]
-    const ok = shareCard({ rows: r, chips, months: g.maxMonths, brutal: g.brutal, stats })
+    const textShare = 'Tanggal Tua — hasil ' + g.maxMonths + ' bulan:\n' +
+      r.map((p, i) => `${i + 1}. ${p.name} (${jobById(p.job).name}) — ${rp(p.score)}`).join('\n') +
+      '\nMain gratis di tanggal-tua.onrender.com'
+    const ok = shareCard({ rows: r, chips, months: g.maxMonths, brutal: g.brutal, stats, text: textShare })
     if (!ok) toast('Browser ini tidak bisa membuat gambar.')
     else { sfx('win'); toast('Kartu hasil diunduh — gambar 9:16 siap dibagikan.') }
     return
@@ -1021,7 +1024,8 @@ document.addEventListener('click', (e) => {
     const g = S.game
     const r = ranking(g)
     const txt = 'Tanggal Tua — hasil ' + g.maxMonths + ' bulan:\n' +
-      r.map((p, i) => `${i + 1}. ${p.name} (${jobById(p.job).name}) — ${rp(p.score)}`).join('\n')
+      r.map((p, i) => `${i + 1}. ${p.name} (${jobById(p.job).name}) — ${rp(p.score)}`).join('\n') +
+      '\nMain gratis di tanggal-tua.onrender.com'
     const done = () => toast('Hasil disalin. Tinggal tempel.')
     if (navigator.clipboard?.writeText) navigator.clipboard.writeText(txt).then(done, () => toast('Gagal menyalin.'))
     else toast('Browser ini tidak mengizinkan salin otomatis.')

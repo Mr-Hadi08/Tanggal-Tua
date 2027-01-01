@@ -429,6 +429,10 @@ export function shareCanvas({ rows, chips, months, brutal, stats }) {
   x.fillStyle = '#5b6478'
   x.font = font(30, 500)
   x.fillText('Main gratis di browser, 2–5 pemain atau lawan bot.', pad, H - 100)
+  // alamat situs — tanpa ini kartu yang dibagikan tidak mendatangkan pemain
+  x.fillStyle = '#8a6a00'
+  x.font = font(34, 800)
+  x.fillText('tanggal-tua.onrender.com', pad, H - 52)
 
   return cv
 }
@@ -437,8 +441,11 @@ export function shareCard(data) {
   const cv = shareCanvas(data)
   if (!cv) return false
   const name = 'tanggal-tua-hasil.png'
-  const done = (blob) => {
-    if (!blob) return false
+  const text = data && data.text ? data.text : 'Tanggal Tua — hasil permainan'
+  const toFile = (blob) => {
+    try { return new File([blob], name, { type: 'image/png' }) } catch (e) { return null }
+  }
+  const download = (blob) => {
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
@@ -447,6 +454,17 @@ export function shareCard(data) {
     a.click()
     a.remove()
     setTimeout(() => URL.revokeObjectURL(url), 4000)
+  }
+  // HP: lembar bagikan (WhatsApp / IG / simpan ke Galeri), bukan unduh ke folder.
+  const canShare = typeof navigator !== 'undefined' && !!navigator.canShare && typeof navigator.share === 'function'
+  const done = (blob) => {
+    if (!blob) return false
+    const file = toFile(blob)
+    if (canShare && file && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: 'Tanggal Tua', text }).catch(() => { download(blob) })
+      return true
+    }
+    download(blob)
     return true
   }
   if (cv.toBlob) cv.toBlob(done, 'image/png')
