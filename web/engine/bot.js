@@ -1,7 +1,7 @@
 // Bot heuristik. Dipakai untuk simulasi keseimbangan dan (nanti) mode solo vs AI.
 // Deterministik: keputusan hanya bergantung pada state dan level bot.
 
-import { applyIntent, ASSET_PRICES, ASSET_BY_ID, ASSETS, MAX_LOANS, score, totalDebt, totalCredit, allowedOptions, HEART_VALUE, inCreditBlock, NUMPANG_HEART_EVERY, scaleLiving, startupOption, LIVING_BASE, PRESTIGE_VALUE, PRESTIGE_OF } from './engine.js'
+import { applyIntent, ASSET_PRICES, ASSET_BY_ID, ASSETS, MAX_LOANS, score, totalDebt, totalCredit, allowedOptions, HEART_VALUE, inCreditBlock, NUMPANG_HEART_EVERY, scaleLiving, startupOption, LIVING_BASE, PRESTIGE_VALUE, PRESTIGE_OF, sideJobFor, SIDE_JOB_EVERY } from './engine.js'
 import { jobById } from './jobs.js'
 import { creditPlan } from './assets.js'
 
@@ -115,6 +115,15 @@ export function chooseAction(s           , level           = 'normal')         {
 
   const lifestyle = bestLifestyle(s, p, level)
   if (lifestyle) return { type: 'change_startup', picks: lifestyle }
+
+  // Kerja sampingan (v3.13): keputusan pemain, 1× tiap 3 gajian, hati −1.
+  // Bot ambil kalau kasnya memang mepet (di bawah bantalan 1,5 jt).
+  if (p.money < 1_500_000) {
+    const sj = sideJobFor(p.jobId)
+    if (sj && p.laps >= 1 && (p.sideJobLap == null || p.laps - p.sideJobLap >= SIDE_JOB_EVERY)) {
+      return { type: 'side_job' }
+    }
+  }
 
   if (p.money < 400_000 && p.loans.length < MAX_LOANS && debt < 2_500_000 && !inCreditBlock(p)) {
     return { type: 'take_loan', deckIndex: 0 }
