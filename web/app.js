@@ -18,7 +18,10 @@ import {
   STARTUP_CHOICES,
   LIVING_BASE,
   allowedOptions,
-  scaleLiving
+  scaleLiving,
+  sideJobFor,
+  SIDE_JOB_EVERY,
+  goalFor
 } from './engine/engine.js'
 import { BOARD, TILE_LABELS, tileDate } from './engine/board.js'
 import { creditPlan } from './engine/assets.js'
@@ -243,6 +246,15 @@ function renderSetup() {
   `
 }
 
+/** Tombol kerja sampingan (v3.13): hanya muncul kalau profesi ini punya jalur
+ *  dan sedang boleh diambil (1× tiap 3 gajian, mulai bulan ke-2). */
+function sideJobButtonHTML(p) {
+  const sj = sideJobFor(p.jobId)
+  if (!sj || p.laps < 1) return ''
+  if (p.sideJobLap != null && p.laps - p.sideJobLap < SIDE_JOB_EVERY) return ''
+  return `<button class="btn" data-act="sidejob">${esc(sj.label)} (+${rpShort(sj.money)})</button>`
+}
+
 function renderGame() {
   const g = S.game
   if (!g) return renderHome()
@@ -304,6 +316,7 @@ function renderGame() {
       <button class="btn" data-act="repay" ${debt ? '' : 'disabled'}>Lunasi</button>
       <button class="btn" data-act="assets">Aset</button>
       <button class="btn btn-ghost" data-act="wallet">Dompet</button>
+      ${sideJobButtonHTML(p)}
       ${(p.laps >= 1 && p.startupChangedLap !== p.laps) ? '<button class="btn btn-ghost" data-act="changestart">Ganti pilihan hidup</button>' : ''}
     </div>` : ''
 
@@ -381,7 +394,7 @@ function renderResult() {
       <div class="no">${i + 1}</div>
       <div>
         <div class="nm">${esc(p.name)}</div>
-        <small>${esc(jobById(p.job).name)} · hati ${p.heart} · bersih ${rp(p.net)} · hutang ${rp(p.debt)}${p.credit ? ' · cicilan ' + rp(p.credit) : ''}</small>
+        <small>${esc(jobById(p.job).name)} · hati ${p.heart} · bersih ${rp(p.net)} · hutang ${rp(p.debt)}${p.credit ? ' · cicilan ' + rp(p.credit) : ''}${p.goal ? ` · target: ${esc(p.goal)} ${p.goalDone === true ? '✔ tercapai' : p.goalDone === false ? '✘ gagal' : ''}` : ''}</small>
       </div>
       <div class="sc">${rp(p.score)}</div>
     </div>`).join('')
@@ -951,6 +964,10 @@ document.addEventListener('click', (e) => {
     return
   }
   if (act === 'wallet') return showWallet()
+  if (act === 'sidejob') {
+    if (run({ type: 'side_job' })) render()
+    return
+  }
   if (act === 'changestart') return showChangeStartup()
   if (act === 'assets') return showAssets()
   if (act === 'loan') return showLoans()

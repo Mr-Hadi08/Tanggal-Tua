@@ -76,6 +76,50 @@ export function failPenalty(fails: number): number {
 }
 /** Kartu risiko profesi diundi mulai gajian ke-2, lalu tiap 3 gajian. */
 export const PROFESSION_RISK_EVERY = 3
+
+// ---------- penghasilan sampingan (v3.13, keputusan pemilik 2 Jan 2027) ----------
+// Review 5 bot: guru honorer (skor −Rp9,65 jt, gagal bayar 11,85×) dan ojol
+// (−Rp3,18 jt, 11,73×) hampir selalu kalah, dan satu-satunya tambahan uang
+// datang dari kartu "rezeki" acak. Kini kerja sampingan jadi KEPUTUSAN: sekali
+// tiap 3 gajian, uang masuk, hati −1. ASN tidak punya jalur ini.
+export const SIDE_JOB_EVERY = 3
+export const SIDE_JOB_HEART = -1
+export const SIDE_JOB: Record<string, { label: string; money: number }> = {
+  guru_pns: { label: 'Les privat', money: 800_000 },
+  guru_pppk: { label: 'Les privat', money: 700_000 },
+  guru_swasta: { label: 'Les privat', money: 600_000 },
+  guru_honorer: { label: 'Les privat', money: 500_000 },
+  karyawan: { label: 'Lembur sampingan', money: 700_000 },
+  ojol: { label: 'Narik jam sibuk', money: 600_000 },
+  pedagang: { label: 'Jualan online', money: 500_000 }
+}
+export function sideJobFor(jobId: string) {
+  return SIDE_JOB[jobId] ?? null
+}
+
+// ---------- target hidup per kursi (v3.13) ----------
+// Tiap profesi punya tujuan sendiri yang dinilai di akhir permainan: capai
+// dapat bonus Rp1,5 jt, gagal kena penalti Rp300rb. Ini memberi arah, bukan
+// cuma angka di tabel.
+export const GOAL_BONUS = 1_500_000
+export const GOAL_PENALTY = 300_000
+export interface GoalDef {
+  text: string
+  check: (p: PlayerState) => boolean
+}
+export const GOALS: Record<string, GoalDef> = {
+  guru_pns: { text: 'Naik pangkat tanpa gagal bayar', check: (p) => p.fails === 0 && netWorth(p) >= 2_000_000 },
+  guru_pppk: { text: 'Kontrak PPPK diperpanjang (tanpa gagal bayar)', check: (p) => p.fails === 0 },
+  guru_swasta: { text: 'Dapat jam mengajar penuh', check: (p) => p.fails === 0 && netWorth(p) >= 1_000_000 },
+  guru_honorer: { text: 'Lolos seleksi PPPK (tanpa gagal bayar)', check: (p) => p.fails === 0 },
+  asn: { text: 'Pensiun tenang: bebas hutang', check: (p) => p.fails === 0 && totalDebt(p) === 0 },
+  karyawan: { text: 'Naik jabatan: punya laptop sendiri', check: (p) => p.assets.includes('laptop') },
+  ojol: { text: 'Punya motor sendiri', check: (p) => p.assets.includes('motor') },
+  pedagang: { text: 'Buka cabang: kekayaan bersih Rp8 jt', check: (p) => netWorth(p) >= 8_000_000 }
+}
+export function goalFor(jobId: string): GoalDef | null {
+  return GOALS[jobId] ?? null
+}
 /** Bunga pinjol setelah restrukturisasi (hati habis). */
 export const RESTRUCTURE_RATE = 0.05
 
@@ -305,7 +349,22 @@ export function prestigeOf(ids: string[]): number {
  *  gratis). Dengan aturan ini panen itu netral: naik 8, turun potong 5. */
 export const PRESTIGE_DOWN_PENALTY = 1
 export function score(p: PlayerState): number {
-  return netWorth(p) + p.heart * HEART_VALUE + (p.prestige ?? 0) * PRESTIGE_VALUE - failPenalty(p.fails) - (p.restructures ?? 0) * RESTRUCTURE_PENALTY
+  // Target hidup (v3.13): dinilai di akhir permainan. goalDone undefined (belum
+  // dinilai, mis. di tengah permainan atau di tes) → tidak ada bonus/penalti.
+  const goal = p.goalDone === true ? GOAL_BONUS : p.goalDone === false ? -GOAL_PENALTY : 0
+  return netWorth(p) + p.heart * HEART_VALUE + (p.prestige ?? 0) * PRESTIGE_VALUE - failPenalty(p.fails) - (p.restructures ?? 0) * RESTRUCTURE_PENALTY + goal
+}
+
+/** Nilai target hidup tiap pemain di akhir permainan (v3.13). */
+export function evaluateGoals(s: GameState): void {
+  for (const p of s.players) {
+    const g = goalFor(p.jobId)
+    if (!g) continue
+    p.goalDone = g.check(p)
+    log(s, p.id, p.goalDone
+      ? `Target hidup tercapai: ${g.text} — bonus Rp${GOAL_BONUS.toLocaleString('id-ID')}.`
+      : `Target hidup gagal: ${g.text} — penalti Rp${GOAL_PENALTY.toLocaleString('id-ID')}.`)
+  }
 }
 
 export function monthOf(s: GameState, p: PlayerState = currentPlayer(s)): number {
@@ -674,6 +733,32 @@ function payday(s: GameState): boolean {
     }
   }
 
+  // Kartu positif profesi (v3.13): mulai gajian ke-4, lalu tiap 6 gajian
+  // (4, 10, 16, …). Dulu tiap profesi hanya punya kartu risiko negatif.
+  const PROF_POSITIVE_EVERY = 6
+  if (p.laps >= 4 && (p.laps - 4) % PROF_POSITIVE_EVERY === 0) {
+    const base = baseJobId(p.jobId)
+    let own = deck('rezeki_profesi').filter((c) => c.onlyJobs && (c.onlyJobs.includes(base) || c.onlyJobs.includes(p.jobId)))
+    if (own.length > 1 && p.lastPosCard) {
+      const fresh = own.filter((c) => c.id !== p.lastPosCard)
+      if (fresh.length > 0) own = fresh
+    }
+    if (own.length > 0) {
+      const r = rngOf(s)
+      const card = own[nextInt(r, own.length)]
+      s.rng = r.s
+      p.lastPosCard = card.id
+      const gaji = jobById(p.jobId).gaji
+      const scaled = (card.effects ?? []).map((e) =>
+        e.kind === 'money'
+          ? { ...e, value: Math.round((e.value * gaji) / 6_500_000 / 50_000) * 50_000 }
+          : e
+      )
+      applyEffects(s, p, scaled)
+      log(s, p.id, `Kabar baik profesi: ${card.title} — ${effectSummary(scaled)}.`)
+    }
+  }
+
   if (p.loans.length > 0) {
     let interest = 0
     for (const l of p.loans) interest += Math.round((l.principal * l.rate) / 1000) * 1000
@@ -746,6 +831,7 @@ function payday(s: GameState): boolean {
     if (s.players.every((q) => q.laps >= s.maxMonths)) {
       s.phase = 'GAME_END'
       log(s, p.id, 'Semua pemain selesai. Permainan berakhir.')
+      evaluateGoals(s)
     }
     return true
   }
@@ -1100,6 +1186,22 @@ export function applyIntent(state: GameState, playerId: string, intent: Intent):
       log(s, p.id, `${p.name} mengganti pilihan hidup: ${next.map((id) => startupOption(id)?.label ?? id).join(', ')} (biaya pindah Rp${biayaPindah.toLocaleString('id-ID')}).${prestigeNote}`)
       return { ok: true, state: s }
     }
+    case 'side_job': {
+      // Penghasilan sampingan (v3.13): keputusan pemain, 1× tiap 3 gajian.
+      // ASN tidak punya jalur ini (lihat SIDE_JOB).
+      if (s.phase !== 'AWAIT_ACTION') return err(state, 'Aksi bebas hanya setelah petak diselesaikan.')
+      const sj = sideJobFor(p.jobId)
+      if (!sj) return err(state, 'Profesi ini tidak punya jalur penghasilan sampingan.')
+      if (p.laps < 1) return err(state, 'Kerja sampingan baru bisa diambil mulai bulan ke-2.')
+      if (p.sideJobLap != null && p.laps - p.sideJobLap < SIDE_JOB_EVERY) {
+        return err(state, `Kerja sampingan baru bisa diambil lagi setelah ${SIDE_JOB_EVERY} gajian.`)
+      }
+      p.money += sj.money
+      p.sideJobLap = p.laps
+      addHeart(s, p, SIDE_JOB_HEART)
+      log(s, p.id, `${p.name} ambil kerja sampingan (${sj.label}): Rp${sj.money.toLocaleString('id-ID')}, hati ${SIDE_JOB_HEART}.`)
+      return { ok: true, state: s }
+    }
     case 'end_turn': {
       if (s.phase !== 'AWAIT_ACTION' && s.phase !== 'AWAIT_ROLL') {
         return err(state, 'Selesaikan kartu dulu.')
@@ -1123,7 +1225,9 @@ export function ranking(s: GameState) {
       heart: p.heart,
       debt: totalDebt(p),
       credit: totalCredit(p),
-      money: p.money
+      money: p.money,
+      goal: goalFor(p.jobId)?.text ?? null,
+      goalDone: p.goalDone ?? null
     }))
     .sort((a, b) => b.score - a.score)
 }

@@ -147,8 +147,14 @@ export interface PlayerState {
   prestigeDownLaps?: number
   /** Id kartu risiko profesi terakhir (v3.9): cooldown, tidak muncul dua kali berturut-turut. */
   lastProfCard?: string
+  /** Kartu positif profesi terakhir (v3.13) — cooldown 1 putaran. */
+  lastPosCard?: string
   /** Tabungan di bank (v3.9): dicairkan + bunga 10% di gajian berikutnya. */
   deposit?: number
+  /** Lap terakhir kerja sampingan diambil (v3.13) — boleh 1× tiap 3 gajian. */
+  sideJobLap?: number
+  /** Target hidup tercapai? Dinilai di akhir permainan (v3.13). */
+  goalDone?: boolean
 }
 
 export interface LogEntry {
@@ -194,6 +200,7 @@ export type Intent =
   | { type: 'sell_asset'; asset: AssetId }
   | { type: 'buy_asset'; asset: AssetId; credit?: boolean }
   | { type: 'change_startup'; picks: Partial<Record<StartupCategory, string>> }
+  | { type: 'side_job' }
   | { type: 'end_turn' }
 
 export interface Result {

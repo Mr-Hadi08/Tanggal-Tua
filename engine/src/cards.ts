@@ -230,7 +230,25 @@ musibah.push(
   { ...mu('mus_swasta_tunjangan', 'Tunjangan semester tidak cair', 'Yayasan menunda pembayaran.', [m(-250_000)]), onlyJobs: ['guru_swasta'] },
   { ...mu('mus_honorer_telat', 'Honor belum turun', 'Kantor bilang minggu depan.', [m(-300_000)]), onlyJobs: ['guru_honorer'] },
   { ...mu('mus_honorer_jam', 'Jam pelajaran dikurangi', 'Sekolah kekurangan murid.', [m(-200_000)]), onlyJobs: ['guru_honorer'] },
-  { ...mu('mus_honorer_ganti', 'Menggantikan guru cuti tanpa upah', 'Jadwal padat, hati lelah.', [h(-1)]), onlyJobs: ['guru_honorer'] }
+  { ...mu('mus_honorer_ganti', 'Menggantikan guru cuti tanpa upah', 'Jadwal padat, hati lelah.', [h(-1)]), onlyJobs: ['guru_honorer'] },
+  // v3.13: tiap profesi ditambah 2 teks risiko baru (dulu 4–5 kartu untuk 12
+  // bulan → terasa seperti jadwal tetap, bukan kejutan; review 5 bot).
+  { ...mu('mus_ojol_hujan_deras', 'Hujan deras sepanjang hari', 'Orderan berhenti, jas hujan tembus.', [m(-120_000), h(-1)]), onlyJobs: ['ojol'] },
+  { ...mu('mus_ojol_order_batal', 'Penumpang batal di tengah jalan', 'Sudah narik jauh, malah dibatalkan.', [m(-150_000)]), onlyJobs: ['ojol'] },
+  { ...mu('mus_pedagang_telat_kirim', 'Supplier telat kirim barang', 'Stok habis di hari ramai.', [m(-300_000)]), onlyJobs: ['pedagang'] },
+  { ...mu('mus_pedagang_promosi_basi', 'Promosi jadi tidak laku', 'Barang banyak, pembeli tetap sedikit.', [m(-250_000), h(-1)]), onlyJobs: ['pedagang'] },
+  { ...mu('mus_karyawan_digaji_dobel', 'Potongan pajak mendadak', 'Penghasilan bulan ini bersih tipis.', [m(-250_000)]), onlyJobs: ['karyawan'] },
+  { ...mu('mus_karyawan_antre_kantor', 'Kantor antre kas kantor', 'Gaji dibayar telat dua hari.', [h(-1)]), onlyJobs: ['karyawan'] },
+  { ...mu('mus_asn_apel_pagi', 'Apel pagi mendadak', 'Harus datang jam 5, sebelum matahari.', [h(-1)]), onlyJobs: ['asn'] },
+  { ...mu('mus_asn_sk_terlambat', 'SK kenaikan pangkat terlambat', 'Harus tunggu tahun berikutnya.', [m(-250_000)]), onlyJobs: ['asn'] },
+  { ...mu('mus_guru_rapor_lembur', 'Rapor harus selesai malam ini', 'Nilai belum dimasukkan.', [h(-1)]), onlyJobs: ['guru'] },
+  { ...mu('mus_guru_tamu_kelas', 'Kelas ditambah murid baru', 'Tidak ada guru pengganti.', [h(-1), m(-150_000)]), onlyJobs: ['guru'] },
+  { ...mu('mus_pppk_kontrak_dipangkas', 'Kontrak PPPK dipangkas', 'Honor per jam berkurang.', [m(-300_000)]), onlyJobs: ['guru_pppk'] },
+  { ...mu('mus_pppk_jadwal_baru', 'Jadwal baru, sekolah lain', 'Mulai lebih pagi, pulang lebih malam.', [h(-1)]), onlyJobs: ['guru_pppk'] },
+  { ...mu('mus_pns_diklat_wajib', 'Diklat wajib tanpa honor', 'Seminggu penuh, semua ikut.', [m(-200_000), h(-1)]), onlyJobs: ['guru_pns'] },
+  { ...mu('mus_pns_revisi_berkas', 'Berkas pensiun direvisi', 'Ada yang salah, harus diurus ulang.', [m(-200_000)]), onlyJobs: ['guru_pns'] },
+  { ...mu('mus_swasta_supervisi', 'Supervisi mendadak', 'Rencana pembelajaran diperiksa semua.', [h(-1)]), onlyJobs: ['guru_swasta'] },
+  { ...mu('mus_swasta_donasi', 'Diminta donasi kegiatan', 'Sekolah kekurangan dana.', [m(-250_000)]), onlyJobs: ['guru_swasta'] }
 )
 
 // ---------- kartu khusus aset ----------
@@ -307,9 +325,9 @@ const kebijakan: Card[] = [
   naik('keb_sembako_naik', 'Harga sembako naik',
     'Beras, minyak, dan telur ikut naik. Dapur semua pemain kena.',
     [m(-250_000)]),
-  naik('keb_thr_cair', 'THR cair',
+  naik('keb_thr_cair', 'THR cair (satu kali setahun)',
     'Tunjangan hari raya masuk rekening. Semua pemain ikut dapat.',
-    [m(500_000), h(1)]),
+    [m(1_500_000), h(1)]),
   naik('keb_pdam_naik', 'Tarif air PAM naik',
     'Tagihan air bulan ini lebih besar dari biasanya.',
     [m(-120_000)]),
@@ -318,7 +336,7 @@ const kebijakan: Card[] = [
     [{ kind: 'money', value: -250_000, needsAsset: ['motor', 'motor_anak'] }]),
   naik('keb_gaji_naik', 'Kenaikan gaji tahunan',
     'Pemerintah menyesuaikan gaji pokok. Semua pemain ikut dapat.',
-    [m(300_000), h(1)])
+    [m(1_200_000), h(1)])
 ]
 
 // ---------- pilihan awal perantau ----------
@@ -349,6 +367,31 @@ export const STARTUP_CHOICES: Record<string, StartupChoice[]> = {
   ]
 }
 
+// ---------- kartu positif profesi (v3.13) ----------
+// Tiap profesi dapat 1–2 kabar baik sendiri. Dulu tiap profesi hanya punya
+// kartu risiko negatif (review 5 bot: semua negatif, tidak ada yang positif).
+const rezeki_profesi: Card[] = [
+  { ...rz('rzp_ojol_bonus_jam', 'Bonus jam sibuk', 'Tarif naik di jam berangkat.', [m(400_000), h(1)]), onlyJobs: ['ojol'] },
+  { ...rz('rzp_ojol_order_surge', 'Orderan penuh seharian', 'Penumpang silih berganti.', [m(350_000)]), onlyJobs: ['ojol'] },
+  { ...rz('rzp_pedagang_laris', 'Dagangan laris manis', 'Pembeli antre sampai tutup.', [m(450_000), h(1)]), onlyJobs: ['pedagang'] },
+  { ...rz('rzp_pedagang_pelanggan_tetap', 'Pelanggan tetap borong', 'Sekali ambil banyak.', [m(400_000)]), onlyJobs: ['pedagang'] },
+  { ...rz('rzp_karyawan_bonus', 'Bonus kinerja', 'Target tercapai.', [m(500_000), h(1)]), onlyJobs: ['karyawan'] },
+  { ...rz('rzp_karyawan_naik_jabatan', 'Naik jabatan', 'Tanggung jawab lebih, honor ikut.', [m(600_000)]), onlyJobs: ['karyawan'] },
+  { ...rz('rzp_asn_tukin_naik', 'Tukin naik', 'Kinerja dinilai baik.', [m(500_000), h(1)]), onlyJobs: ['asn'] },
+  { ...rz('rzp_asn_dinas_bonus', 'Uang perjalanan dinas', 'Dikembalikan penuh plus sisa.', [m(400_000)]), onlyJobs: ['asn'] },
+  { ...rz('rzp_guru_lulus_sertifikasi', 'Lulus sertifikasi', 'Sertifikat pendidik di tangan.', [m(700_000), h(1)]), onlyJobs: ['guru'] },
+  { ...rz('rzp_guru_murid_berprestasi', 'Murid menang lomba', 'Nama sekolah ikut harum.', [m(300_000), h(2)]), onlyJobs: ['guru'] },
+  { ...rz('rzp_guru_les', 'Dapat murid les privat', 'Dari mulut ke mulut.', [m(450_000)]), onlyJobs: ['guru'] },
+  { ...rz('rzp_pppk_sertifikat_keluar', 'Sertifikat pendidik keluar', 'Honor profesional cair.', [m(600_000), h(1)]), onlyJobs: ['guru_pppk'] },
+  { ...rz('rzp_pppk_perpanjangan', 'Kontrak diperpanjang', 'Tahun berikutnya aman.', [m(500_000)]), onlyJobs: ['guru_pppk'] },
+  { ...rz('rzp_pns_pangkat', 'Kenaikan pangkat', 'SK turun bulan ini.', [m(600_000), h(1)]), onlyJobs: ['guru_pns'] },
+  { ...rz('rzp_pns_tpp', 'Tunjangan kinerja penuh', 'Target SKP tercapai.', [m(500_000)]), onlyJobs: ['guru_pns'] },
+  { ...rz('rzp_swasta_supervisi_baik', 'Supervisi lancar', 'Rencana pembelajaran dipuji.', [m(400_000), h(1)]), onlyJobs: ['guru_swasta'] },
+  { ...rz('rzp_swasta_jam_tambah', 'Jam mengajar bertambah', 'Kelas tambahan dibuka.', [m(450_000)]), onlyJobs: ['guru_swasta'] },
+  { ...rz('rzp_honorer_lolos_pppk', 'Lolos seleksi PPPK', 'Honor naik drastis.', [m(700_000), h(2)]), onlyJobs: ['guru_honorer'] },
+  { ...rz('rzp_honorer_honor_lancar', 'Honor lancar tepat waktu', 'Tidak ada potongan.', [m(250_000), h(1)]), onlyJobs: ['guru_honorer'] }
+]
+
 export const DECKS: Record<string, Card[]> = {
   tagihan,
   musibah,
@@ -356,7 +399,10 @@ export const DECKS: Record<string, Card[]> = {
   dilema,
   arisan,
   pinjol,
-  kebijakan
+  kebijakan,
+  // v3.13: kartu positif profesi — dulu tiap profesi hanya punya kartu risiko
+  // negatif (review 5 bot). Diundi tiap 6 gajian mulai gajian ke-4.
+  rezeki_profesi
 }
 
 export const PINJOL_RATES: Record<string, number> = {
